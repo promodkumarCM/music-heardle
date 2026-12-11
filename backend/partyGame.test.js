@@ -36,6 +36,8 @@ test('room API supports all games, host scoring, creator participation, and scor
     assert.equal(r.answer,undefined);assert.equal(r.phase,'open')
     assert.equal((await post(`/rooms/${code}/join`,{name:'Late'})).status,409)
     r=(await post(`/rooms/${code}/action`,{action:'buzz',version:r.version},creatorToken)).data
+    const observer=await fetch(base+`/rooms/${code}`,{headers:{Authorization:`Bearer ${playerToken}`}}).then(response=>response.json())
+    assert.equal(observer.winner.name,'Creator')
     assert.equal((await post(`/rooms/${code}/action`,{action:'guess',guess:'Movie',version:r.version},playerToken)).status,409)
     r=(await post(`/rooms/${code}/action`,{action:'guess',guess:'Movie',version:r.version},creatorToken)).data
     assert.equal(r.teams[0].score,100);assert.equal(r.phase,'settled')
@@ -49,6 +51,20 @@ test('room API supports all games, host scoring, creator participation, and scor
     assert.equal(lyricsRound.active,0)
     assert.equal(lyricsRound.movie,'Lyric Film')
     assert.equal(lyricsRound.content.flat().find(word=>word.id===0).text,null)
+    const {data:clueRoom}=await post('/rooms',{mode:'host',game:'clues',teams:['A','B']})
+    const cluePath=`/rooms/${clueRoom.code}`
+    const {data:clueResult}=await post(cluePath+'/action',{action:'mark',team:0,version:clueRoom.version},clueRoom.token)
+    assert.equal(clueResult.phase,'settled')
+    assert.ok(clueResult.nextRoundAt-clueResult.serverNow>=4900)
+    assert.equal((await post(cluePath+'/action',{action:'next',version:clueResult.version},clueRoom.token)).status,409)
+    const realNow=Date.now
+    try {
+      Date.now=()=>clueResult.nextRoundAt
+      const afterCountdown=await fetch(base+cluePath,{headers:{Authorization:`Bearer ${clueRoom.token}`}}).then(response=>response.json())
+      assert.equal(afterCountdown.phase,'exhausted')
+      assert.equal(afterCountdown.nextRoundAt,null)
+      assert.equal(afterCountdown.teams[0].score,100)
+    } finally {Date.now=realNow}
     assert.equal((await post('/rooms',{mode:'solo',game:'lyrics',difficulty:'medium'})).status,400)
     assert.equal((await post('/rooms',{mode:'host',game:'pictures',teams:['Same','same']})).status,400)
   }finally{pool.query=original;await new Promise(resolve=>server.close(resolve))}

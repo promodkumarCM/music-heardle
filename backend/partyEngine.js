@@ -121,7 +121,7 @@ export function partyView(room,player,now=Date.now()) {
     me:player.id,team:player.team,phase:room.phase,round:room.round,version:room.version,seconds:room.seconds,
     ...(room.game==='song'?{songStartSeconds:room.songStartSeconds??0}:{}),
     content,dialogueLines:room.game==='dialogue'&&!['lobby','exhausted'].includes(room.phase)?room.dialogueLines:undefined,dialogueEnglish:room.game==='dialogue'&&room.phase!=='lobby'?room.dialogueEnglish:undefined,mobileImage:room.mobileImage,active:room.active,settled:room.settled,blocked:room.blocked,
-    winner:room.winner,deadline:room.deadline,serverNow:now,notice:room.notice,clue:room.clue,skipVotes:room.skipVotes||[],
+    winner:room.winner,deadline:room.deadline,nextRoundAt:room.nextRoundAt??null,serverNow:now,notice:room.notice,clue:room.clue,skipVotes:room.skipVotes||[],
     teams:room.teams.map(({name,score})=>({name,score})),players:room.players.map(({id,name,team})=>({id,name,team})),
     ...(room.game==='lyrics'?{wordCount:blanks(room).length,movie:content?room.lyricMovie:null}:{}),
     ...(lyricVote?{lyricVote:{attempt:lyricVote.attempt,voted:lyricVote.votes.has(player.id),...lyricVoteCount(room)}}:{}),

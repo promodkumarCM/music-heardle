@@ -4,6 +4,7 @@ import PictureStage from './PictureStage'
 import './PictureGame.css'
 import GameModes from './GameModes'
 import useTitleSuggestions from '../lib/useTitleSuggestions'
+import MovieSuggestions from './MovieSuggestions'
 import { useEffect, useRef, useState } from 'react'
 import { fetchPictures, guessPicture } from '../lib/api'
 import { useRoundFeedback } from './RoundFeedback'
@@ -45,7 +46,7 @@ export default function PictureGame() {
   return () => controller.abort()
   }, [retry])
   const clue = clues[round]
-  const suggestions=useTitleSuggestions(guess,'pictures',!!clue&&!result,clue?.id)
+  const {titles:suggestions,selectTitle}=useTitleSuggestions(guess,'pictures',!!clue&&!result,clue?.id)
   async function answer(reveal = false) {
     if (!clue || result || requestRef.current || (!reveal && !guess.trim())) return
     requestRef.current = true; setBusy(true); setError(''); setMessage('')
@@ -75,7 +76,7 @@ export default function PictureGame() {
         <PictureStage image={clue?.image_url} loading={loading} round={round} targetRef={targetRef} feedback={feedback}/>
         <section className="dialogue-answer" aria-label="Your answer">
           {result ? <div className="dialogue-result" role="status"><span className="cinema-eyebrow">{result.correct ? '✦ THAT’S A WRAP. YOU GOT IT!' : 'THE FILM BEHIND THE LINE'}</span><h2>{result.movie}</h2><button onClick={next}>{round + 1 === clues.length ? 'Finish this set' : 'Next picture'} <span aria-hidden="true">→</span></button></div>
-            : clue && !loading ? <form autoComplete="off" onSubmit={e => { e.preventDefault(); answer() }}><label htmlFor="movie-guess">Which movie is this from?</label><div className="dialogue-input-row"><input ref={inputRef} id="movie-guess" list="movie-title-suggestions" autoComplete="off" spellCheck={false} maxLength={255} placeholder="Type the movie name…" value={guess} onChange={e => { setGuess(e.target.value); setMessage('') }} disabled={busy} /><datalist id="movie-title-suggestions">{suggestions.map(title=><option key={title} value={title}/>)}</datalist><button type="submit" disabled={busy || !guess.trim()}>{busy ? 'Checking…' : 'Check answer'} <span aria-hidden="true">→</span></button></div><div className="dialogue-form-bottom"><span>English or Malayalam titles accepted.</span><button type="button" disabled={busy} onClick={next}>Skip picture →</button><button type="button" disabled={busy} onClick={() => answer(true)}>Reveal movie</button></div></form> : null}
+            : clue && !loading ? <form autoComplete="off" onSubmit={e => { e.preventDefault(); answer() }}><label htmlFor="movie-guess">Which movie is this from?</label><div className="dialogue-input-row"><input ref={inputRef} id="movie-guess" autoComplete="off" spellCheck={false} maxLength={255} placeholder="Type the movie name…" value={guess} onChange={e => { setGuess(e.target.value); setMessage('') }} disabled={busy} /><button type="submit" disabled={busy || !guess.trim()}>{busy ? 'Checking…' : 'Check answer'} <span aria-hidden="true">→</span></button></div><MovieSuggestions titles={suggestions} onSelect={title=>{selectTitle(title);setGuess(title);setMessage('')}}/><div className="dialogue-form-bottom"><span>English or Malayalam titles accepted.</span><button type="button" disabled={busy} onClick={next}>Skip picture →</button><button type="button" disabled={busy} onClick={() => answer(true)}>Reveal movie</button></div></form> : null}
           {message && <p className="dialogue-feedback" role="status">{message}</p>}
           {error && <div className="dialogue-feedback" role="alert">{error}{!clue && <button onClick={() => setRetry(value => value + 1)}>Retry</button>}</div>}
         </section>

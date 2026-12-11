@@ -4,6 +4,9 @@ import {useEffect,useRef,useState} from 'react'
 import GameModes from './GameModes'
 import useTitleSuggestions from '../lib/useTitleSuggestions'
 import BuzzerStage from './BuzzerStage'
+import MovieSuggestions from './MovieSuggestions'
+import NextRoundCountdown from './NextRoundCountdown'
+import PartyResults from './PartyResults'
 import {clearPartySession,findPartySession,readPartySession,savePartySession} from '../lib/partySession'
 
 const BASE=import.meta.env.VITE_API_URL||`${location.protocol}//${location.hostname}:4000`
@@ -57,10 +60,12 @@ export default function PartyGame({mode='buzzer',game:gameProp,backdrop}) {
     poll();const timer=setInterval(poll,mode==='buzzer'?400:1500)
     return()=>{alive=false;clearInterval(timer)}
   },[session,mode])
+  const countdownDeadline=room?.deadline||room?.nextRoundAt
   useEffect(()=>{
-    const tick=()=>setRemaining(Math.max(0,Math.ceil(((room?.deadline||0)-Date.now()-offset.current)/1000)))
+    if(!countdownDeadline){setRemaining(0);return}
+    const tick=()=>setRemaining(Math.max(0,Math.ceil((countdownDeadline-Date.now()-offset.current)/1000)))
     tick();const timer=setInterval(tick,100);return()=>clearInterval(timer)
-  },[room?.deadline])
+  },[countdownDeadline])
   useEffect(()=>{setGuess('')},[room?.round,room?.active,room?.phase])
   useEffect(()=>setNextGame(game),[game])
   async function run(fn){
@@ -95,9 +100,10 @@ export default function PartyGame({mode='buzzer',game:gameProp,backdrop}) {
   const canAnswer=mode==='solo'||room?.winner?.id===room?.me
   const buzzerLocked=mode==='buzzer'&&phase==='answering'&&!canAnswer
   const attemptUsed=mode==='buzzer'&&room?.blocked.includes(room.team)
-  const suggestions=useTitleSuggestions(guess,game,game!=='lyrics'&&phase==='answering'&&canAnswer&&mode!=='host',`${room?.round}:${room?.active}`)
+  const buzzerClass=attemptUsed?'team-buzzer team-buzzer-used':buzzerLocked?'team-buzzer team-buzzer-locked':'team-buzzer'
+  const {titles:suggestions,selectTitle}=useTitleSuggestions(guess,game,game!=='lyrics'&&phase==='answering'&&canAnswer&&mode!=='host',`${room?.round}:${room?.active}`)
   const settled=phase==='settled'
-  const status=phase==='open'?'Buzzers open — first to buzz answers.':phase==='answering'&&mode==='buzzer'?`${room.winner.name} buzzed first` :settled?'Answer revealed':mode==='host'?'Listen to your teams, then award the answer.':'Your turn'
+  const status=phase==='open'?'Buzzers open — first to buzz answers.':phase==='answering'&&mode==='buzzer'?`${room.winner.name} buzzed in` :settled?'Answer revealed':mode==='host'?'Listen to your teams, then award the answer.':'Your turn'
   return <>{preflight&&backdrop}<main className={`cinema-home party-page ${preflight?'party-preflight':''} ${game==='lyrics'?'lyrics-page':''}`}><div className="dialogue-shell">
     <dialog ref={setupDialog} className="buzzer-setup-dialog party-setup-dialog" aria-label={`${labels[mode]} setup`} onCancel={()=>{location.hash='#'}}>
       <div className="buzzer-dialog-heading"><h2>{games[game]} · {labels[mode]}</h2><a className="popup-close" href="#" aria-label="Close setup">×</a></div>
@@ -122,30 +128,32 @@ export default function PartyGame({mode='buzzer',game:gameProp,backdrop}) {
     {error&&preflight&&<p role="alert">{error}</p>}
     </dialog>
     {room&&!preflight&&<>
-      {phase==='exhausted'?<><StockFinished game={game}/>{room.creator&&mode!=='solo'&&<form className="party-switch" onSubmit={e=>{e.preventDefault();act('game',{game:nextGame})}}><label>Switch game · keep scores<select value={nextGame} onChange={e=>setNextGame(e.target.value)}>{Object.entries(games).map(([key,title])=><option key={key} value={key}>{title}</option>)}</select></label><button disabled={busy||nextGame===game}>Switch game</button></form>}</>:phase!=='lobby'&&<>
+      {phase==='exhausted'?<>{mode!=='solo'&&<PartyResults key={game} teams={room.teams} playerTeam={mode==='buzzer'?room.team:undefined}/>}<StockFinished game={game}/>{room.creator&&mode!=='solo'&&<form className="party-switch" onSubmit={e=>{e.preventDefault();act('game',{game:nextGame})}}><label>Switch game · keep scores<select value={nextGame} onChange={e=>setNextGame(e.target.value)}>{Object.entries(games).map(([key,title])=><option key={key} value={key}>{title}</option>)}</select></label><button disabled={busy||nextGame===game}>Switch game</button></form>}</>:phase!=='lobby'&&<>
         <div className="party-round">
         <LyricsPlayLayout fitViewport={game==='characters'} enabled={game==='lyrics'||game==='characters'} readingLabel={game==='characters'?'Character clue':undefined} answerLabel={game==='characters'?'Movie answer and round controls':undefined} activeKey={`${room.round}:${room.active}`}>
         <BuzzerStage game={game} room={room} busy={busy} act={act} automaticWords={mode==='buzzer'}/>
         <section className="party-answer-panel clue-case">
-          <h2 role="status">{game==='lyrics'?`Word ${(room.active??0)+1} of ${room.wordCount??room.content.flat().filter(word=>word.id!==undefined).length}`:status}</h2>
-          {game==='lyrics'&&mode==='buzzer'&&<p>{status}</p>}
+          <h2 role="status">{game==='lyrics'?`Word ${(room.active??0)+1} of ${room.wordCount??room.content.flat().filter(word=>word.id!==undefined).length}`:phase==='answering'&&mode==='buzzer'?'Answer window':status}</h2>
+          {mode==='buzzer'&&phase==='answering'&&<p className="party-buzzed-player" role="status"><strong>{room.winner.name}</strong> buzzed in</p>}
+          {game==='lyrics'&&mode==='buzzer'&&phase!=='answering'&&<p>{status}</p>}
           {phase==='answering'&&mode==='buzzer'&&canAnswer&&<p role="timer">{remaining} seconds remaining</p>}
           {game==='lyrics'&&phase==='answering'&&mode==='buzzer'&&canAnswer&&<p role="status">Say the missing word aloud. The other players will vote.</p>}
           {room.notice&&<p aria-live="polite">{room.notice}</p>}
           {mode==='buzzer'&&(phase==='open'||buzzerLocked)&&<div className="party-buzzer-controls">
             {buzzerLocked&&<p className="party-buzzer-countdown" role="timer" id="party-buzzer-countdown">Answer window <strong>{remaining}s</strong></p>}
-            <button type="button" className={buzzerLocked&&!attemptUsed?'team-buzzer team-buzzer-locked':'team-buzzer'} disabled={busy||buzzerLocked||attemptUsed} aria-describedby={buzzerLocked?'party-buzzer-countdown':undefined} onClick={()=>act('buzz')}>
+            <button type="button" className={buzzerClass} disabled={busy||buzzerLocked||attemptUsed} aria-describedby={buzzerLocked?'party-buzzer-countdown':undefined} onClick={()=>act('buzz')}>
               <span className="team-buzzer-light" aria-hidden="true"/>
               <span>{attemptUsed?'Attempt used':buzzerLocked?'Buzzer unavailable':'Buzz in'}</span>
             </button>
             {phase==='open'&&<button type="button" className="party-skip-vote" disabled={busy||room.skipVotes.includes(room.me)} onClick={()=>act('skip')}>{room.skipVotes.includes(room.me)?'Skip vote recorded':'Vote to skip round'} · {room.skipVotes.length}/{Math.floor(room.players.length/2)+1}</button>}
           </div>}
           {attemptUsed&&!settled&&<p>Your attempt is used. Other players can still buzz.</p>}
-          {game!=='lyrics'&&phase==='answering'&&canAnswer&&mode!=='host'&&<form className="party-guess" onSubmit={e=>{e.preventDefault();act('guess',{guess})}}><label>{game==='song'?'Song name':'Movie name'}<input list="party-title-suggestions" autoFocus required autoComplete="off" maxLength={255} value={guess} onChange={e=>setGuess(e.target.value)}/></label><datalist id="party-title-suggestions">{suggestions.map(title=><option key={title} value={title}/>)}</datalist><button disabled={busy||!guess.trim()}>Submit answer</button></form>}
+          {game!=='lyrics'&&phase==='answering'&&canAnswer&&mode!=='host'&&<form className="party-guess" onSubmit={e=>{e.preventDefault();act('guess',{guess})}}><label>{game==='song'?'Song name':'Movie name'}<input list={game==='song'?'party-title-suggestions':undefined} autoFocus required autoComplete="off" maxLength={255} value={guess} onChange={e=>setGuess(e.target.value)}/></label><datalist id="party-title-suggestions">{game==='song'&&suggestions.map(title=><option key={title} value={title}/>)}</datalist><button disabled={busy||!guess.trim()}>Submit answer</button></form>}
+          {game!=='song'&&game!=='lyrics'&&phase==='answering'&&canAnswer&&mode!=='host'&&<MovieSuggestions titles={suggestions} onSelect={title=>{selectTitle(title);setGuess(title)}}/>}
           {mode==='host'&&!settled&&<><div className="lyrics-controls">{room.teams.map((team,i)=><button key={i} disabled={busy} onClick={()=>act('mark',{team:i})}>{team.name} · +{game==='lyrics'?10:game==='clues'?120-room.clue*20:game==='characters'?room.availablePoints:100}</button>)}<button disabled={busy} onClick={()=>act('reveal')}>Nobody · Reveal</button></div><details><summary>Check answer</summary><p>{room.answer}</p></details></>}
           {game==='clues'&&!settled&&room.clue<5&&<button disabled={busy||mode==='buzzer'&&phase!=='open'} onClick={()=>act('clue')}>Next clue ({room.clue}/5)</button>}
           {mode==='solo'&&!settled&&<button disabled={busy} onClick={()=>act('reveal')}>Reveal · 0 points</button>}
-          {settled&&<><p className="party-revealed-answer">{room.answer}</p><button disabled={busy} onClick={()=>act(game==='lyrics'&&!room.complete?'continue':'next')}>{game==='lyrics'&&!room.complete?'Next word':'Next round'} →</button>
+          {settled&&<><p className="party-revealed-answer">{room.answer}</p>{game==='clues'?<NextRoundCountdown seconds={remaining}/>:<button disabled={busy} onClick={()=>act(game==='lyrics'&&!room.complete?'continue':'next')}>{game==='lyrics'&&!room.complete?'Next word':'Next round'} →</button>}
             {room.creator&&room.complete&&mode!=='solo'&&<form className="party-switch" onSubmit={e=>{e.preventDefault();act('game',{game:nextGame})}}><label>Switch game · keep scores<select value={nextGame} onChange={e=>setNextGame(e.target.value)}>{Object.entries(games).map(([key,title])=><option key={key} value={key}>{title}</option>)}</select></label><button disabled={busy||nextGame===game}>Switch game</button></form>}
           </>}
         </section>
@@ -166,7 +174,7 @@ export default function PartyGame({mode='buzzer',game:gameProp,backdrop}) {
     </dialog>}
     {error&&!preflight&&votingAttempt===null&&<p role="alert" className="dialogue-feedback">{error}</p>}
     {room&&!preflight&&<div className="game-page-menu">
-      <div className="party-scores">{room.teams.map((team,i)=><div key={i} className={room.winner?.team===i?'winning':''}><span>{team.name}{mode==='buzzer'&&room.team===i?' (you)':''}</span><strong>{team.score} pts</strong></div>)}</div>
+      {(phase!=='exhausted'||mode==='solo')&&<div className="party-scores">{room.teams.map((team,i)=><div key={i} className={room.winner?.team===i?'winning':''}><span>{team.name}{mode==='buzzer'&&room.team===i?' (you)':''}</span><strong>{team.score} pts</strong></div>)}</div>}
       <header className="dialogue-nav"><a href="#">← All games</a><span>PADAM / {labels[mode].toUpperCase()}</span></header>
       <div className="dialogue-heading"><p className="cinema-eyebrow">THE FILM PLAYHOUSE</p><h1>{games[game]}</h1><p>{mode==='host'?'One screen. Your teams. You keep score.':mode==='buzzer'?'Everyone plays. First to buzz gets the answer.':'Play at your own pace.'}</p></div>
       <GameModes game={game} context={<span>{labels[mode]} · Round {room.round}{game==='characters'?' · '+room.availablePoints+' points':''}{game==='lyrics'?` · ${room.difficulty} · ${room.wordCount??room.content?.flat().filter(word=>word.id!==undefined).length??6} hidden words`:''}</span>} actions={<button type="button" className="game-menu-action game-leave-action" disabled={busy} onClick={leave}>Leave game</button>}/>

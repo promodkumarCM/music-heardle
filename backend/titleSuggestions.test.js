@@ -17,18 +17,21 @@ test('autocomplete validates input, uses the right catalog, and only returns mat
   const base=`http://127.0.0.1:${server.address().port}`
   async function post(body){const response=await fetch(base,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return {status:response.status,data:await response.json()}}
   try{
-    assert.deepEqual((await post({game:'pictures',query:'M'})).data,{titles:[]});assert.equal(queries.length,0)
+    assert.deepEqual((await post({game:'pictures',query:' '})).data,{titles:[]});assert.equal(queries.length,0)
+    assert.deepEqual((await post({game:'clues',query:'M'})).data,{titles:['Matching Title']})
     const sharedCatalogs=[]
     for(const game of ['pictures','dialogue','clues','characters']) {
       assert.deepEqual((await post({game,query:'Ma'})).data,{titles:['Matching Title']})
       const {sql,args}=queries.at(-1)
       for(const table of ['malayalam_movie_titles','picture_puzzles','dialogues','movie_puzzles','character_puzzles','songs'])assert.ok(sql.includes(`FROM ${table}`))
       sharedCatalogs.push(sql)
-      assert.deepEqual(args,['Ma','Ma'])
+      assert.match(sql,/WHERE LOCATE\(LOWER\(\?\), LOWER\(title\)\) = 1/)
+      assert.deepEqual(args,['Ma'])
     }
     assert.equal(new Set(sharedCatalogs).size,1)
     await post({game:'song',query:'Ma'})
     assert.ok(queries.at(-1).sql.includes('SELECT title FROM songs'))
+    assert.deepEqual(queries.at(-1).args,['Ma','Ma'])
     assert.equal(queries.at(-1).sql.includes('malayalam_movie_titles'),false)
     seedTableMissing=true
     assert.deepEqual((await post({game:'pictures',query:'Ma'})).data,{titles:['Matching Title']})

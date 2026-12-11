@@ -6,10 +6,12 @@ const movieSources=['character_puzzles','picture_puzzles','dialogues','movie_puz
 const movieTitles=movieSources.map(table=>`SELECT CONVERT(movie USING utf8mb4) COLLATE utf8mb4_unicode_ci AS title FROM ${table}`).join(' UNION ')
 const releasedMovieTitles='SELECT title FROM malayalam_movie_titles UNION '+movieTitles
 
-async function searchTitles(source,query){
+async function searchTitles(source,query,prefixOnly=true){
+  const match='LOCATE(LOWER(?), LOWER(title))'
+  const order=prefixOnly?'title':`(${match} = 1) DESC, title`
   const [rows]=await pool.query(`SELECT DISTINCT title FROM (${source}) AS catalog
-    WHERE LOCATE(LOWER(?), LOWER(title)) > 0
-    ORDER BY (LOCATE(LOWER(?), LOWER(title)) = 1) DESC, title LIMIT 8`,[query,query])
+    WHERE ${match} ${prefixOnly?'= 1':'> 0'}
+    ORDER BY ${order} LIMIT 8`,prefixOnly?[query]:[query,query])
   return rows.map(row=>row.title)
 }
 
@@ -19,9 +21,9 @@ router.post('/',async(req,res)=>{
   const {game,query}=req.body||{}
   if((game!=='song'&&!movieGames.has(game))||typeof query!=='string'||query.length>255)return res.status(400).json({error:'Enter a song or movie name.'})
   const q=query.trim().normalize('NFKC')
-  if(q.length<2)return res.json({titles:[]})
+  if(q.length<(game==='song'?2:1))return res.json({titles:[]})
   try {
-    if(game==='song')return res.json({titles:await searchTitles('SELECT title FROM songs',q)})
+    if(game==='song')return res.json({titles:await searchTitles('SELECT title FROM songs',q,false)})
     // Every movie game searches the same catalog, independent of its current clue.
     let titles
     try {
