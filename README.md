@@ -203,6 +203,9 @@ Every round shows the pallavi (the first lyric section) and hides exactly six
 unique Malayalam words, with at least one visible word between blanks. Easy
 prefers the beginning of the pallavi, Medium the middle, and Hard the ending.
 Songs without six eligible pallavi words are excluded.
+The cinema name appears above the lyrics when it is present in **Admin → Lyrics**.
+On an existing database, run `node --env-file=.env migrate-lyric-movies.js`
+from `backend` to add the field and fill known soundtrack credits.
 Each correct word earns ten points. In Host mode, teams answer aloud and the
 host awards points. In Buzzer mode, the first player to buzz says the missing
 word aloud while the other players vote Correct or Incorrect. A ruling needs

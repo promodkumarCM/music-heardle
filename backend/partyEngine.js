@@ -40,7 +40,7 @@ export function partyAction(room, player, body, now=Date.now()) {
   if(a==='start') {
     if(!creator||room.phase!=='lobby')fail('Only the room creator can start from the lobby.')
     if(room.mode==='buzzer'&&room.players.length<2)fail('Wait for at least two players.')
-    if(room.game==='lyrics')chooseWord(room)
+    if(room.game==='lyrics'&&room.active==null)chooseWord(room)
     beginQuestion(room)
   } else if(a==='select') {
     if(room.game!=='lyrics'||room.mode==='buzzer'||!creator||!['answering','closed','settled'].includes(room.phase))fail('Word selection is not available.')
@@ -123,7 +123,7 @@ export function partyView(room,player,now=Date.now()) {
     content,dialogueLines:room.game==='dialogue'&&!['lobby','exhausted'].includes(room.phase)?room.dialogueLines:undefined,dialogueEnglish:room.game==='dialogue'&&room.phase!=='lobby'?room.dialogueEnglish:undefined,mobileImage:room.mobileImage,active:room.active,settled:room.settled,blocked:room.blocked,
     winner:room.winner,deadline:room.deadline,serverNow:now,notice:room.notice,clue:room.clue,skipVotes:room.skipVotes||[],
     teams:room.teams.map(({name,score})=>({name,score})),players:room.players.map(({id,name,team})=>({id,name,team})),
-    ...(room.game==='lyrics'?{wordCount:blanks(room).length}:{}),
+    ...(room.game==='lyrics'?{wordCount:blanks(room).length,movie:content?room.lyricMovie:null}:{}),
     ...(lyricVote?{lyricVote:{attempt:lyricVote.attempt,voted:lyricVote.votes.has(player.id),...lyricVoteCount(room)}}:{}),
     complete:room.phase==='exhausted'||room.game!=='lyrics'||lyricsComplete(room),
     ...(room.game==='characters'?{actorRevealed:!!room.actorRevealed,actorHintAvailable:!!room.content.hideActorUntilReveal&&!room.actorRevealed&&!!room.content.actor,availablePoints:characterPoints(room)}:{}),
