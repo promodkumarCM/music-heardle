@@ -36,9 +36,9 @@ router.post('/:token/suggestions', (req,res) => {
   const query=req.body?.query
   if(typeof query!=='string'||query.length>255) return res.status(400).json({error:'Enter a movie name.'})
   const q=query.trim().normalize('NFKC').toLowerCase()
-  if(q.length<2)return res.json({titles:[]})
-  const titles=[...new Set(round.catalog.filter(row=>[row.movie,...(row.aliases||[])].some(name=>String(name).normalize('NFKC').toLowerCase().includes(q))).map(row=>row.movie))]
-    .sort((a,b)=>Number(b.toLowerCase().startsWith(q))-Number(a.toLowerCase().startsWith(q))||a.localeCompare(b)).slice(0,8)
+  if(!q)return res.json({titles:[]})
+  const titles=[...new Set(round.catalog.map(row=>row.movie).filter(title=>title.normalize('NFKC').toLowerCase().startsWith(q)))]
+    .sort((a,b)=>a.localeCompare(b)).slice(0,8)
   res.json({titles})
 })
 router.post('/:token/:action', (req,res) => {

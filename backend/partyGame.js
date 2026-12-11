@@ -19,6 +19,7 @@ async function catalog(game) {
   return usable
 }
 function next(room) {
+  room.nextRoundAt=null
   room.actorRevealed=false
   room.stocks??={}
   room.stocks[room.game]??={}
@@ -71,14 +72,24 @@ router.use('/rooms/:code',(req,res,nextMiddleware)=>{
   if(!player)return res.status(403).json({error:'Join this room first.'})
   req.room=room;req.player=player;nextMiddleware()
 })
-router.get('/rooms/:code',(req,res)=>res.json(partyView(req.room,req.player)))
+function updateRoom(room,now=Date.now()){
+  expireParty(room,now)
+  if(room.game!=='clues'||room.phase!=='settled')return
+  room.nextRoundAt??=now+5000
+  if(now>=room.nextRoundAt){next(room);room.version++}
+}
+router.get('/rooms/:code',(req,res)=>{
+  updateRoom(req.room)
+  res.json(partyView(req.room,req.player))
+})
 router.post('/rooms/:code/action',wrap(async(req,res)=>{
   const r=req.room,p=req.player,{action,version}=req.body
+  updateRoom(r)
   if(action==='next'||action==='game') {
-    expireParty(r)
     if(version!==r.version)fail('The round changed. Try again.')
     if(r.mode==='host'&&p.id!==r.creator)fail('Host only.',403)
     if(!['settled','exhausted'].includes(r.phase)||r.phase!=='exhausted'&&r.game==='lyrics'&&!lyricsComplete(r))fail('Finish the round first.')
+    if(action==='next'&&r.game==='clues')fail('The next round starts automatically.')
     if(action==='game') {
       if(p.id!==r.creator)fail('Only the room creator can change games.',403)
       if(req.body.game==='lyrics'&&r.mode==='solo')fail('Missing Lyrics is available in Host and Buzzer modes.',400)
@@ -88,7 +99,8 @@ router.post('/rooms/:code/action',wrap(async(req,res)=>{
     }
     next(r);r.version++
   } else partyAction(r,p,req.body)
+  updateRoom(r)
   res.json(partyView(r,p))
 }))
-setInterval(()=>{for(const [code,r] of rooms){if(r.expires<Date.now())rooms.delete(code);else expireParty(r)}},250).unref()
+setInterval(()=>{const now=Date.now();for(const [code,r] of rooms){if(r.expires<now)rooms.delete(code);else updateRoom(r,now)}},250).unref()
 export default router

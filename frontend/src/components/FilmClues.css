@@ -76,3 +76,25 @@
 .clue-timer-dialog input { width:100%; margin-top:8px; }
 .clue-timer-dialog form p { margin:0; font-size:13px; line-height:1.6; color:#ded1b4; }
 .clue-timer-dialog form>button { min-height:44px; background:linear-gradient(#efd59a,#c3a05e); color:#241d10; font-weight:600; }
+.movie-suggestions {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));
+  gap:6px;
+  list-style:none;
+  padding:0;
+  margin:8px 0 0;
+}
+.movie-suggestions li { min-width:0; }
+.movie-suggestions li button {
+  width:100%;
+  min-height:44px;
+  padding:8px 10px;
+  border:1px solid #aa8d57;
+  border-radius:8px;
+  background:#273227;
+  color:#f3e7cc;
+  text-align:left;
+  overflow-wrap:anywhere;
+}
+.next-round-countdown { display:grid; gap:6px; max-width:280px; margin:12px auto 0; color:#f3e7cc; }
+.next-round-countdown progress { width:100%; accent-color:#dfc18a; }
