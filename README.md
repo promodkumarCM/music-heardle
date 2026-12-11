@@ -107,6 +107,12 @@ The radio year tuner offers All and five-year steps from 1990 to 2025. Selecting
 1995 includes only release years greater than 1995 and resets the round and queue.
 Undated songs appear only under All; populate `songs.release_year` as dates are verified.
 The initial year seed covers a subset of the catalog, using film/album release years.
+For videos that open with silence, dialogue, or a logo, set **Clip start in seconds**
+in **Admin → Songs** to the timestamp where the music begins. For example, enter
+17 for a song starting at 0:17. Solo and multiplayer clips use that timestamp
+at every difficulty, including the one-second Impossible clip.
+On an existing database, run `node --env-file=.env migrate-song-starts.js` from
+`backend` before editing the timestamp in Admin.
 Song guesses are checked on selection or submission. A wrong guess reveals the
 answer without awarding points; typing alone never ends a round.
 
@@ -127,6 +133,25 @@ npm run dev
 ```
 
 Open http://localhost:5173. The API defaults to port 4000.
+
+### Malayalam movie autocomplete catalog
+
+Seed the database used by the backend. This command can be run again to add
+titles from an updated snapshot.
+
+```sh
+cd backend
+node --env-file=.env migrate-malayalam-movie-titles.js
+```
+
+When database credentials are supplied by the deployment environment, run
+`node migrate-malayalam-movie-titles.js` from the backend directory.
+
+The seed contains titles from the Malayalam release tables in Wikipedia’s
+[film lists](https://en.wikipedia.org/wiki/Lists_of_Indian_films#Malayalam),
+covering the early films through November 22, 2026. The list reflects the
+source's coverage. Movie games all search this seed and the combined movie
+titles already in the database. Song guesses use the song catalog.
 
 ## Storage and playback
 
@@ -173,21 +198,16 @@ option, not a server-enforced competitive time limit.
 
 ## Missing Lyrics
 
-Open `/#lyrics-game` for Solo, or choose Host or Buzzer in the mode selector.
-Every song hides exactly ten unique Malayalam words, with at least one visible
-word between blanks, including across line and stanza boundaries. Easy prefers
-the beginning, Medium the middle, and Hard the ending, targeting six blanks in
-the preferred third and two in each other third where spacing permits. Songs
-without ten eligible, non-consecutive words are excluded. Repeated answers are
-never left visible elsewhere.
-Each correct word earns ten points. Malayalam Unicode and punctuation are
-normalized; missing words require Malayalam spelling. Words are played in order.
-
-Lyrics answer fields default to Manglish: type a word using English letters,
-check the Malayalam preview, and choose another spelling when needed before
-submitting. The Malayalam option accepts direct keyboard input or pasted text.
-Only the selected Malayalam word is submitted for scoring. This is available in
-Solo, Buzzer, and the older online team-play screen; host teams still answer aloud.
+Open `/#lyrics-game` and choose Host or Buzzer.
+Every round shows the pallavi (the first lyric section) and hides exactly six
+unique Malayalam words, with at least one visible word between blanks. Easy
+prefers the beginning of the pallavi, Medium the middle, and Hard the ending.
+Songs without six eligible pallavi words are excluded.
+Each correct word earns ten points. In Host mode, teams answer aloud and the
+host awards points. In Buzzer mode, the first player to buzz says the missing
+word aloud while the other players vote Correct or Incorrect. A ruling needs
+more than half of the other players. If they reject the answer or time runs out
+without a majority, the buzzer reopens for players who still have an attempt.
 
 `POST /transliteration` converts a single typed word through the public
 [Varnam service](https://github.com/varnamproject/varnamd-govarnam). It does not
@@ -258,7 +278,7 @@ All five games offer the same three modes:
 
 Host and Buzzer scores accumulate across rounds. The creator can switch games
 once a round is complete, keeping participants, team names, and scores. Lyrics
-rounds contain ten words; finish or skip them before switching games. Movie and
+rounds contain six pallavi words; finish or skip them before switching games. Movie and
 song answers earn 100 points. Five Clues awards 100/80/60/40/20 by clue number.
 Lyrics awards 10 points per word. Song answers require the song title.
 

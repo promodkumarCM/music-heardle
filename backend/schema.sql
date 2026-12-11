@@ -1,11 +1,16 @@
 CREATE DATABASE IF NOT EXISTS malayalam_heardle;
 USE malayalam_heardle;
 
+CREATE TABLE IF NOT EXISTS malayalam_movie_titles (
+  title VARCHAR(255) NOT NULL PRIMARY KEY
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS songs (
   id INT AUTO_INCREMENT PRIMARY KEY,
   title VARCHAR(255) NOT NULL,
   movie VARCHAR(255) NOT NULL,
   youtube_id VARCHAR(11) NOT NULL,
+  song_start_seconds SMALLINT UNSIGNED NOT NULL DEFAULT 0,
   release_year SMALLINT UNSIGNED NULL
 );
 

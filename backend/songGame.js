@@ -6,13 +6,13 @@ import {normalizeMovie} from './movieMatching.js'
 const router=Router(),rounds=new Map(),limits=new Map(),stocks=new Map()
 const durations={9:1,7:3,5:5,3:8,1:12}
 router.use((req,res,next)=>{res.set('Cache-Control','no-store');const now=Date.now(),key=req.ip;let rate=limits.get(key);if(!rate||now-rate.start>60000){rate={start:now,n:0};limits.set(key,rate)}if(++rate.n>120)return res.status(429).json({error:'Too many requests. Please wait a minute.'});next()})
-const view=r=>({id:r.token,youtubeId:r.youtube_id,status:r.status,...(r.status!=='active'?{title:r.title,movie:r.movie,points:r.points,timeMs:r.timeMs,scoreSaved:r.scoreSaved}: {})})
+const view=r=>({id:r.token,youtubeId:r.youtube_id,startSeconds:r.song_start_seconds??0,status:r.status,...(r.status!=='active'?{title:r.title,movie:r.movie,points:r.points,timeMs:r.timeMs,scoreSaved:r.scoreSaved}: {})})
 router.post('/queue',async(req,res)=>{
  const year=Number(req.body.afterYear||0)
  if(![0,1990,1995,2000,2005,2010,2015,2020,2025].includes(year))return res.status(400).json({error:'Invalid year filter.'})
  if(rounds.size>10000)return res.status(503).json({error:'Please try again later.'})
  try{
-  const [rows]=await pool.query('SELECT id,title,movie,youtube_id FROM songs WHERE (? = 0 OR release_year > ?)',[year,year])
+  const [rows]=await pool.query('SELECT songs.* FROM songs WHERE (? = 0 OR release_year > ?)',[year,year])
   const excluded=new Set((Array.isArray(req.body.exclude)?req.body.exclude.slice(0,30):[]).map(t=>rounds.get(t)?.id))
   const session=typeof req.body.session==='string'?req.body.session.slice(0,100):null
   if(session&&!stocks.has(session)&&stocks.size>=5000)return res.status(503).json({error:'Please try again shortly.'})

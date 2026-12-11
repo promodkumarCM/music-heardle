@@ -27,7 +27,7 @@ function view(room, identity) {
 const router = express.Router()
 router.use(async (req,res,next)=>{
   if(req.method!=='POST'||!((req.path==='/rooms')||req.body?.action==='next'||req.body?.action==='skip'))return next()
-  try { const [rows]=await pool.query('SELECT id, sections FROM lyric_songs ORDER BY id'); req.catalog=rows.map(row=>({...row,sections:typeof row.sections==='string'?JSON.parse(row.sections):row.sections})).filter(song=>canMakePuzzle(song.sections)); if(!req.catalog.length)return res.status(503).json({error:'No songs with 10 unique Malayalam words available. Add lyrics in Admin.'}); next() } catch {res.status(503).json({error:'Lyrics catalog unavailable.'})}
+  try { const [rows]=await pool.query('SELECT id, sections FROM lyric_songs ORDER BY id'); req.catalog=rows.map(row=>({...row,sections:typeof row.sections==='string'?JSON.parse(row.sections):row.sections})).filter(song=>canMakePuzzle(song.sections)); if(!req.catalog.length)return res.status(503).json({error:'No songs with six eligible pallavi words available. Add lyrics in Admin.'}); next() } catch {res.status(503).json({error:'Lyrics catalog unavailable.'})}
 })
 router.use((req,res,next) => { res.set('Cache-Control','no-store'); next() })
 router.post('/rooms', (req,res) => {

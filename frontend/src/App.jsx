@@ -77,7 +77,7 @@ function ModePopup({game,force=false}) {
   const [remember,setRemember]=useState(()=>!!savedPlayMode())
   useEffect(()=>{
     const saved=savedPlayMode()
-    if(saved&&!force){location.replace(playModeHref(game,soloRoutes[game],saved));return}
+    if(saved&&!force&&(game!=='lyrics'||saved!=='solo')){location.replace(playModeHref(game,soloRoutes[game],saved));return}
     if(!dialog.current.open)dialog.current.showModal()
   },[game,force])
   const options=[
@@ -88,9 +88,9 @@ function ModePopup({game,force=false}) {
   return <><CinemaHome/><dialog className="buzzer-setup-dialog mode-popup" ref={dialog} aria-labelledby="mode-popup-title" onCancel={()=>{location.hash='#'}}>
     <p className="mode-popup-eyebrow">PADAM / LET’S PLAY</p>
     <div className="buzzer-dialog-heading"><h2 id="mode-popup-title">{gameTitles[game]}</h2><a href="#" className="popup-close" aria-label="Close mode selection">×</a></div>
-    <p className="mode-popup-intro">A quiet challenge or a little friendly competition?</p>
+    <p className="mode-popup-intro">{game==='lyrics'?'Say the missing words aloud.':'A quiet challenge or a little friendly competition?'}</p>
     <div className="mode-popup-options">
-      {options.map(option=><a key={option.mode} href={playModeHref(game,soloRoutes[game],option.mode)} onClick={()=>rememberPlayMode(option.mode,remember)}>
+      {options.filter(option=>game!=='lyrics'||option.mode!=='solo').map(option=><a key={option.mode} href={playModeHref(game,soloRoutes[game],option.mode)} onClick={()=>rememberPlayMode(option.mode,remember)}>
         <span className="mode-option-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{option.icon}</svg></span>
         <span className="mode-option-copy"><span className="mode-option-note">{option.note}</span><strong>{option.title}</strong><span>{option.description}</span></span>
         <span className="mode-option-arrow" aria-hidden="true">↗</span>
@@ -114,10 +114,9 @@ export default function App() {
   if(route==='#host-game'||route==='#buzzer-game')return <PartyGame key={hash} mode={route==='#host-game'?'host':'buzzer'} backdrop={<CinemaHome/>}/>
   const game=Object.keys(soloRoutes).find(key=>`#${soloRoutes[key]}`===route)
   if(!game)return <CinemaHome/>
-  if(params.get('mode')!=='solo')return <ModePopup key={`${game}:${params.get('mode')}`} game={game} force={params.get('mode')==='choose'}/>
+  if(params.get('mode')!=='solo'||game==='lyrics')return <ModePopup key={`${game}:${params.get('mode')}`} game={game} force={params.get('mode')==='choose'||params.get('mode')==='solo'}/>
   if(game==='characters')return <PartyGame key="solo-characters" mode="solo" game="characters" backdrop={<CinemaHome/>}/>
   if(game==='pictures')return <PictureGame/>
-  if(game==='lyrics')return <PartyGame key="solo-lyrics" mode="solo" game="lyrics" backdrop={<CinemaHome/>}/>
   if(game==='clues')return <ClueGame/>
   if(game==='dialogue')return <DialogueGame/>
   return <main className="app song-game-page">

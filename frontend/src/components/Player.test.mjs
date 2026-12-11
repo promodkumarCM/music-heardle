@@ -64,9 +64,19 @@ test('blocked playback cancels retries and allows the same clip to be played aga
 })
 test('genuinely stuck playback fails after one retry; stop cancels a pending retry',async()=>{
   const h=mount();await h.ready();h.ref.current.playSnippet('first',0,5)
-  h.advance(20000);assert.deepEqual(h.failures,['first'])
+  h.advance(7000);h.ref.current.playSnippet('first',0,5)
+  h.advance(13000);assert.deepEqual(h.failures,['first'])
+  assert.match(h.status.at(-1),/timed out/)
   h.ref.current.playSnippet('second',0,5);h.ref.current.stop();h.advance(30000)
   assert.deepEqual(h.failures,['first'])
+})
+test('a video blocked after pressing Tune reports why without waiting for retries',async()=>{
+  const h=mount();await h.ready();h.ref.current.prepare('first');h.emit(5)
+  h.ref.current.playSnippet('first',0,1)
+  h.error(150);h.advance(30000)
+  assert.match(h.status.at(-1),/owner.*150/)
+  assert.equal(h.prepared.at(-1),null)
+  assert.equal(h.calls.some(c=>c[0]==='load'),false)
 })
 test('temporary preparation errors retry then allow a manual Play attempt',async()=>{
   const h=mount();await h.ready();h.ref.current.prepare('first');h.error(5)

@@ -2,7 +2,7 @@ import {expandDialogues} from './dialogueVariants.js'
 import express from 'express'
 import {randomBytes,randomUUID,randomInt} from 'node:crypto'
 import {pool} from './db.js'
-import {puzzle} from './lyricsGame.js'
+import {canMakePuzzle,puzzle} from './lyricsPuzzle.js'
 
 const rooms=new Map(), router=express.Router()
 const fail=(message,status=409)=>{throw Object.assign(new Error(message),{status})}
@@ -61,7 +61,7 @@ async function catalog(game){
  if(game==='buzzer')return [{id:0}]
  const queries={pictures:'SELECT id,movie,image_url,mobile_image_url FROM picture_puzzles WHERE image_url <> \'\'',lyrics:'SELECT id,title,sections FROM lyric_songs',dialogue:'SELECT id,movie,dialogue,dialogue_english,dialogue_variants FROM dialogues',clues:'SELECT id,movie,clues FROM movie_puzzles',song:'SELECT id,title,movie,youtube_id,release_year FROM songs'}
  if(!Object.hasOwn(queries,game))fail('Choose a game.',400)
- const [rows]=await pool.query(queries[game]);if(!rows.length)fail('This catalog is empty.',503);return game==='dialogue'?expandDialogues(rows):rows
+ const [rows]=await pool.query(queries[game]);const usable=game==='lyrics'?rows.filter(row=>canMakePuzzle(parse(row.sections))):rows; if(!usable.length)fail('This catalog is empty.',503);return game==='dialogue'?expandDialogues(usable):usable
 }
 function next(room){
  room.index=(room.index+1)%room.catalog.length;const row=room.catalog[room.index]

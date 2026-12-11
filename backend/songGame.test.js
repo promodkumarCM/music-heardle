@@ -8,7 +8,7 @@ test('opaque song rounds, single-use answers and server-authoritative scoring',a
  const original=pool.query;let writes=0,values
  pool.query=async(sql,args)=>{
   if(sql.startsWith('SELECT DISTINCT title'))return [[{title:'Secret Song'},{title:'Second Song'}]]
-  if(sql.startsWith('SELECT'))return [[{id:42,title:'Secret Song',movie:'Secret Movie',youtube_id:'abcdefghijk'}]]
+  if(sql.startsWith('SELECT'))return [[{id:42,title:'Secret Song',movie:'Secret Movie',youtube_id:'abcdefghijk',song_start_seconds:17}]]
   writes++;values=args;return [{insertId:1}]
  }
  const app=express();app.use(express.json());app.use(router)
@@ -17,6 +17,7 @@ test('opaque song rounds, single-use answers and server-authoritative scoring',a
  async function post(path,body={}){const res=await fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return {status:res.status,data:await res.json()}}
  try{
   const {data:[round]}=await post('/queue');assert.equal(round.title,undefined);assert.equal(round.movie,undefined);assert.notEqual(round.id,42)
+  assert.equal(round.startSeconds,17)
   assert.deepEqual((await post(`/${round.id}/suggestions`,{query:'S'})).data,{titles:[]})
   assert.deepEqual((await post(`/${round.id}/suggestions`,{query:'Se'})).data,{titles:['Secret Song','Second Song']})
   assert.equal(writes,0)

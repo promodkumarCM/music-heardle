@@ -8,6 +8,51 @@ function make(mode='buzzer',game='pictures') {
     phase:'lobby',version:0,round:1,seconds:10,content:'clue.jpg',target:'Test Movie',answer:'Test Movie',movieCatalog:[{movie:'Test Movie',aliases:['Alias']}],active:null,blocked:[],settled:{},winner:null}
 }
 const act=(room,player,action,extra={},now=1000)=>partyAction(room,player,{action,version:room.version,...extra},now)
+test('spoken lyrics use one vote each and require a majority of the other players',()=>{
+  const room=make('buzzer','lyrics')
+  const carol={id:'carol',name:'Carol',team:2}
+  const dan={id:'dan',name:'Dan',team:3}
+  room.players.push(carol,dan)
+  room.teams.push({name:'Carol',score:0},{name:'Dan',score:0})
+  room.content=[[{id:0,text:'പൂവ്'}]]
+  act(room,alice,'start')
+  act(room,alice,'buzz')
+  const {attempt,needed}=partyView(room,bob,1000).lyricVote
+  assert.equal(needed,2)
+  assert.throws(()=>act(room,alice,'guess',{guess:'പൂവ്'}),/aloud/)
+  assert.throws(()=>act(room,alice,'vote-lyric',{attempt,correct:true}),/Other players/)
+  act(room,bob,'vote-lyric',{attempt,correct:true})
+  act(room,bob,'vote-lyric',{attempt,correct:false})
+  assert.equal(room.phase,'answering')
+  assert.deepEqual(partyView(room,bob,1000).lyricVote,{attempt,voted:true,correct:1,incorrect:0,needed:2})
+  assert.equal(partyView(room,bob,1000).answer,undefined)
+  partyAction(room,carol,{action:'vote-lyric',version:attempt,attempt,correct:true},1000)
+  assert.equal(room.phase,'settled')
+  assert.equal(room.teams[0].score,10)
+  assert.equal(partyView(room,bob,1000).answer,'പൂവ്')
+})
+test('a rejected or expired spoken answer reopens the buzzer and invalidates old votes',()=>{
+  const room=make('buzzer','lyrics')
+  const carol={id:'carol',name:'Carol',team:2}
+  room.players.push(carol)
+  room.teams.push({name:'Carol',score:0})
+  room.content=[[{id:0,text:'പൂവ്'}]]
+  act(room,alice,'start')
+  act(room,alice,'buzz')
+  const {attempt}=room.lyricVote
+  act(room,bob,'vote-lyric',{attempt,correct:false})
+  assert.equal(room.phase,'answering')
+  act(room,carol,'vote-lyric',{attempt,correct:false})
+  assert.equal(room.phase,'open')
+  assert.deepEqual(room.blocked,[alice.team])
+  act(room,bob,'buzz')
+  assert.throws(()=>act(room,carol,'vote-lyric',{attempt,correct:true}),/closed/)
+  act(room,alice,'vote-lyric',{attempt:room.lyricVote.attempt,correct:true})
+  assert.throws(()=>act(room,carol,'vote-lyric',{attempt:room.lyricVote.attempt,correct:true},11000),/closed/)
+  assert.equal(room.phase,'open')
+  assert.deepEqual(room.blocked,[alice.team,bob.team])
+  assert.deepEqual(room.teams.map(team=>team.score),[0,0,0])
+})
 test('creator is also a player; first buzz wins and only winner can answer',()=>{
   const r=make();act(r,alice,'start');const version=r.version
   act(r,alice,'buzz');assert.equal(r.winner.id,'alice')
@@ -39,17 +84,17 @@ test('host awards spoken answers to selected teams with no device players needed
   const r=make('host');r.players=[alice];act(r,alice,'start');act(r,alice,'mark',{team:1})
   assert.equal(r.teams[1].score,100);assert.throws(()=>act(r,alice,'mark',{team:1}));assert.equal(r.teams[1].score,100)
 })
-test('lyrics reveals only settled words and moves through all ten words',()=>{
+for(const wordCount of [6,10])test(`lyrics completes after all ${wordCount} words`,()=>{
   const r=make('solo','lyrics');r.players=[alice];r.teams=r.teams.slice(0,1)
-  r.content=[Array.from({length:10},(_,id)=>({id,text:`വാക്ക്${id}`}))]
+  r.content=[Array.from({length:wordCount},(_,id)=>({id,text:`വാക്ക്${id}`}))]
   act(r,alice,'start')
-  for(let id=0;id<10;id++) {
+  for(let id=0;id<wordCount;id++) {
     assert.equal(r.active,id)
     assert.equal(partyView(r,alice,1000).content[0][id].text,null)
     act(r,alice,'guess',{guess:`വാക്ക്${id}`})
-    if(id<9)act(r,alice,'continue')
+    if(id<wordCount-1)act(r,alice,'continue')
   }
-  assert.equal(r.teams[0].score,100);assert.equal(partyView(r,alice,1000).complete,true)
+  assert.equal(r.teams[0].score,wordCount*10);assert.equal(partyView(r,alice,1000).complete,true)
   assert.throws(()=>act(r,alice,'continue'))
 })
 test('five clue points use current clue and cannot change during answer window',()=>{
