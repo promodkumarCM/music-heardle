@@ -101,7 +101,7 @@ export default function GuessGame({ onScoreSaved }) {
     try {
       const recording=songRequest(song.id+'/play',{weight:difficulty.weight})
       // Keep playback inside the user's click, before yielding to the network.
-      playerRef.current?.playSnippet(song.youtubeId,0,difficulty.snippetSeconds,volume)
+      playerRef.current?.playSnippet(song.youtubeId,song.startSeconds??0,difficulty.snippetSeconds,volume)
       await recording;setLoadError(false)
     }
     catch(e){playerRef.current?.stop();setPlaybackStatus(e.message)}finally{requestLock.current=false;setBusy(false)}

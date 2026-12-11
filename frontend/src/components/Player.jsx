@@ -4,21 +4,45 @@ let apiReadyPromise = null
 function loadYouTubeApi() {
   if (window.YT && window.YT.Player) return Promise.resolve(window.YT)
   if (apiReadyPromise) return apiReadyPromise
-  apiReadyPromise = new Promise((resolve) => {
+  apiReadyPromise = new Promise((resolve, reject) => {
     const prev = window.onYouTubeIframeAPIReady
-    window.onYouTubeIframeAPIReady = () => {
-      prev?.()
-      resolve(window.YT)
-    }
     const tag = document.createElement('script')
+    const ready = () => {
+      cleanup()
+      resolve(window.YT)
+      prev?.()
+    }
+    const fail = () => {
+      cleanup()
+      tag.remove()
+      reject(new Error('Could not connect to YouTube. Reload the page to try again.'))
+    }
+    const timer = setTimeout(fail, WATCHDOG_MS)
+    function cleanup() {
+      clearTimeout(timer)
+      if(window.onYouTubeIframeAPIReady === ready)window.onYouTubeIframeAPIReady = prev
+      tag.onerror = null
+    }
+    window.onYouTubeIframeAPIReady = ready
     tag.src = 'https://www.youtube.com/iframe_api'
+    tag.onerror = fail
     document.head.appendChild(tag)
+  }).catch(error => {
+    apiReadyPromise = null
+    throw error
   })
   return apiReadyPromise
 }
 
 const MAX_ATTEMPTS = 2
 const WATCHDOG_MS = 10000
+const videoErrors = {
+  2: 'This song has an invalid video link.',
+  100: 'This video is unavailable or private.',
+  101: 'The owner does not allow this video to play here.',
+  150: 'The owner does not allow this video to play here.',
+  153: 'YouTube could not verify this player. Reload the page and try again.',
+}
 
 // Hidden YouTube player: audio-only UX, no video shown, no YouTube chrome visible.
 const Player = forwardRef(function Player({ onReady, onPrepared, onUnplayable, onPlaybackStatus }, ref) {
@@ -29,7 +53,6 @@ const Player = forwardRef(function Player({ onReady, onPrepared, onUnplayable, o
   const watchdogTimerRef = useRef(null)
   const pendingDurationRef = useRef(null)
   const pendingVideoIdRef = useRef(null)
-  const pendingStartRef = useRef(0)
   const lastRequestRef = useRef({ videoId: null, at: 0 })
   const attemptRef = useRef({ videoId: null, count: 0 })
   const armWatchdogRef = useRef(null)
@@ -75,6 +98,7 @@ const Player = forwardRef(function Player({ onReady, onPrepared, onUnplayable, o
 
   useEffect(() => {
     let cancelled = false
+    let iframeTimer
     // YT.Player replaces its target element with an iframe. Give it a plain
     // node we create ourselves, not the div React renders/owns via ref —
     // otherwise React's unmount later tries to remove a node YT already
@@ -92,10 +116,15 @@ const Player = forwardRef(function Player({ onReady, onPrepared, onUnplayable, o
       watchdogTimerRef.current = setTimeout(() => {
         if (pendingVideoIdRef.current !== videoId || attemptRef.current.videoId !== videoId) return
         if (attemptRef.current.count >= MAX_ATTEMPTS) {
+          pendingDurationRef.current = null
+          pendingVideoIdRef.current = null
+          playerRef.current?.pauseVideo?.()
+          playbackStatusRef.current?.('The clip timed out. Press Tune to retry or skip this song.')
           onUnplayableRef.current?.(videoId)
           return
         }
         attemptRef.current.count += 1
+        playbackStatusRef.current?.('Still waiting for YouTube. Retrying clip…')
         playerRef.current?.loadVideoById?.({ videoId, startSeconds })
         armWatchdog(videoId, startSeconds)
       }, WATCHDOG_MS)
@@ -104,6 +133,9 @@ const Player = forwardRef(function Player({ onReady, onPrepared, onUnplayable, o
 
     loadYouTubeApi().then((YT) => {
       if (cancelled) return
+      iframeTimer = setTimeout(() => {
+        playbackStatusRef.current?.('The YouTube player did not respond. Reload the page to try again.')
+      }, WATCHDOG_MS)
       playerRef.current = new YT.Player(target, {
         height: '0',
         width: '0',
@@ -111,6 +143,7 @@ const Player = forwardRef(function Player({ onReady, onPrepared, onUnplayable, o
         events: {
           // player methods (loadVideoById etc) don't exist until this fires
           onReady: (event) => {
+            clearTimeout(iframeTimer)
             playerRef.current = event.target
             iframeReadyRef.current = true
             if (preparedVideoRef.current) cue(preparedVideoRef.current)
@@ -149,22 +182,22 @@ const Player = forwardRef(function Player({ onReady, onPrepared, onUnplayable, o
             pendingDurationRef.current = null
             clearTimeout(stopTimerRef.current)
             stopTimerRef.current = setTimeout(() => {
+              pendingVideoIdRef.current = null
               playerRef.current?.pauseVideo?.()
               playbackStatusRef.current?.('Clip finished. Press Tune to replay.')
             }, duration * 1000)
           },
           onError: (event) => {
-            // A load failure (network blip, momentary API hiccup, or a
-            // genuinely blocked video) would otherwise leave the player
-            // silently stuck. Funnel through the same retry loop used for a
-            // silent (non-erroring) failure, rather than two separate ones.
+            // Known video restrictions cannot be resolved with a retry.
+            // Transient playback errors leave the existing watchdog running.
             const videoId = pendingVideoIdRef.current
+            const code = Number(event?.data)
+            const reason = videoErrors[code]
+            const message = reason && `${reason} (YouTube ${code})${code===153?'':' Skip to try another song.'}`
             if (!videoId) {
               clearTimeout(preparationTimerRef.current)
               const preparing=preparedVideoRef.current
               if(!preparing)return
-              const code=Number(event?.data)
-              const reason={2:'This song has an invalid video link.',100:'This video is unavailable or private.',101:'The owner does not allow this video to play here.',150:'The owner does not allow this video to play here.',153:'YouTube could not verify this player. Reload the page and try again.'}[code]
               if(!reason) {
                 if(preparationAttemptsRef.current<MAX_ATTEMPTS) {
                   playbackStatusRef.current?.('Retrying song preparation…')
@@ -175,18 +208,29 @@ const Player = forwardRef(function Player({ onReady, onPrepared, onUnplayable, o
                 return
               }
               preparedCallbackRef.current?.(null)
-              playbackStatusRef.current?.(`${reason} (YouTube ${code})${code===153?'':' Skip to try another song.'}`)
+              playbackStatusRef.current?.(message)
               return
             }
             if (attemptRef.current.videoId !== videoId) return
-            armWatchdog(videoId, pendingStartRef.current)
+            if (reason) {
+              clearTimeout(watchdogTimerRef.current)
+              clearTimeout(stopTimerRef.current)
+              pendingDurationRef.current = null
+              pendingVideoIdRef.current = null
+              preparedCallbackRef.current?.(null)
+              playbackStatusRef.current?.(message)
+            }
           },
         },
       })
+    }).catch(error => {
+      clearTimeout(iframeTimer)
+      if (!cancelled) playbackStatusRef.current?.(error.message)
     })
     return () => {
       cancelled = true
       iframeReadyRef.current = false
+      clearTimeout(iframeTimer)
       clearTimeout(stopTimerRef.current)
       clearTimeout(watchdogTimerRef.current)
       clearTimeout(preparationTimerRef.current)
@@ -199,6 +243,7 @@ const Player = forwardRef(function Player({ onReady, onPrepared, onUnplayable, o
     playSnippet(videoId, startSeconds, durationSeconds, volume = 70) {
       const player = playerRef.current
       if (!player || !player.loadVideoById) return
+      if (pendingVideoIdRef.current === videoId && pendingDurationRef.current != null) return
       // Calling loadVideoById() again for the same video while the previous
       // call is still loading interrupts it — repeated fast clicks (e.g. a
       // user re-clicking Play because a 1s "Impossible" clip was easy to
@@ -215,7 +260,6 @@ const Player = forwardRef(function Player({ onReady, onPrepared, onUnplayable, o
       clearTimeout(preparationTimerRef.current)
       pendingDurationRef.current = durationSeconds
       pendingVideoIdRef.current = videoId
-      pendingStartRef.current = startSeconds
       playbackStatusRef.current?.('Loading clip…')
       player.unMute?.()
       player.setVolume(volume)

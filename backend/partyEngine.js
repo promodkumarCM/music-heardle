@@ -3,6 +3,7 @@ import {normalizeMovie, matchMovie} from './movieMatching.js'
 
 export const fail = (message, status=409) => { throw Object.assign(new Error(message), {status}) }
 const blanks = room => room.content.flat().filter(w=>w.id!==undefined)
+export const lyricsComplete = room => blanks(room).every(word => room.settled[word.id])
 export const characterPoints=room=>room.actorRevealed?60:100
 export function beginQuestion(room) {
   room.blocked=[]; room.winner=null; room.deadline=null;room.skipVotes=[];room.notice=''
@@ -23,12 +24,17 @@ function miss(room, team) {
 }
 export function expireParty(room, now=Date.now()) {
   if(room.mode==='buzzer'&&room.phase==='answering'&&now>=room.deadline) {
-    miss(room,room.winner.team);room.notice='Time expired.';room.version++
+    miss(room,room.winner.team);room.notice=room.game==='lyrics'?'Time expired without a majority.':'Time expired.';room.version++
   }
+}
+function lyricVoteCount(room) {
+  const votes=[...room.lyricVote.votes.values()]
+  const correct=votes.filter(Boolean).length
+  return {correct,incorrect:votes.length-correct,needed:Math.floor((room.players.length-1)/2)+1}
 }
 export function partyAction(room, player, body, now=Date.now()) {
   expireParty(room,now)
-  if(body.version!==room.version)fail('The round changed. Try again.')
+  if(body.action!=='vote-lyric'&&body.version!==room.version)fail('The round changed. Try again.')
   const creator=player.id===room.creator
   const a=body.action
   if(a==='start') {
@@ -43,6 +49,21 @@ export function partyAction(room, player, body, now=Date.now()) {
   } else if(a==='buzz') {
     if(room.mode!=='buzzer'||room.phase!=='open'||room.blocked.includes(player.team))fail('Buzzer is not available.')
     room.winner={id:player.id,team:player.team,name:player.name};room.phase='answering';room.deadline=now+room.seconds*1000;room.notice=''
+    if(room.game==='lyrics')room.lyricVote={attempt:room.version+1,votes:new Map()}
+  } else if(a==='vote-lyric') {
+    if(room.mode!=='buzzer'||room.game!=='lyrics'||room.phase!=='answering'||!room.lyricVote||body.attempt!==room.lyricVote.attempt)fail('This answer vote has closed.')
+    if(player.id===room.winner.id)fail('Other players vote on your answer.',403)
+    if(typeof body.correct!=='boolean')fail('Choose Correct or Incorrect.',400)
+    if(room.lyricVote.votes.has(player.id))return
+    room.lyricVote.votes.set(player.id,body.correct)
+    const {correct,incorrect,needed}=lyricVoteCount(room)
+    if(correct>=needed){
+      settle(room,true,room.winner.team)
+      room.notice='The players accepted the answer.'
+    }else if(incorrect>=needed){
+      miss(room,room.winner.team)
+      room.notice='The players rejected the answer.'
+    }
   } else if(a==='skip') {
     if(room.mode!=='buzzer'||room.phase!=='open')fail('Vote to skip while buzzers are open.')
     room.skipVotes ||= []
@@ -52,6 +73,7 @@ export function partyAction(room, player, body, now=Date.now()) {
       settle(room,false,player.team);room.notice='The players voted to skip this round.'
     }
   } else if(a==='guess') {
+    if(room.mode==='buzzer'&&room.game==='lyrics')fail('Say your answer aloud. Other players will vote.')
     if(room.mode==='host'||room.phase!=='answering'||(room.mode==='buzzer'&&room.winner?.id!==player.id))fail('Wait for your turn to answer.')
     if(typeof body.guess!=='string'||!body.guess.trim()||body.guess.length>255)fail('Enter an answer.',400)
     const answer=room.game==='lyrics'?blanks(room).find(w=>w.id===room.active)?.text:room.target
@@ -71,7 +93,7 @@ export function partyAction(room, player, body, now=Date.now()) {
   } else if(a==='continue') {
     if(room.phase!=='settled'||room.game!=='lyrics')fail('Finish the current word first.')
     if(room.mode==='host'&&!creator)fail('Host only.',403)
-    chooseWord(room);if(room.active===null)fail('All ten words are finished. Start the next song.')
+    chooseWord(room);if(room.active===null)fail('All words are finished. Start the next song.')
     beginQuestion(room)
   } else if(a==='actor') {
     if(room.game!=='characters'||!creator||!room.content.hideActorUntilReveal||room.actorRevealed||!room.content.actor||!['closed','open','answering'].includes(room.phase)||room.mode==='buzzer'&&room.phase!=='open')fail('The actor hint is not available.')
@@ -88,6 +110,7 @@ export function partyView(room,player,now=Date.now()) {
   expireParty(room,now)
   const host=room.mode==='host'
   const finished=room.phase==='settled'
+  const lyricVote=room.game==='lyrics'&&room.phase==='answering'&&room.lyricVote
   const answer=room.game==='lyrics'?blanks(room).find(w=>w.id===room.active)?.text:room.answer
   const content=['lobby','exhausted'].includes(room.phase)?null:room.game==='lyrics'
     ? room.content.map(s=>s.map(w=>w.id===undefined?w:{id:w.id,text:room.settled[w.id]?w.text:null}))
@@ -96,10 +119,13 @@ export function partyView(room,player,now=Date.now()) {
       :room.content
   return {code:room.code,mode:room.mode,game:room.game,difficulty:room.difficulty,host,creator:player.id===room.creator,
     me:player.id,team:player.team,phase:room.phase,round:room.round,version:room.version,seconds:room.seconds,
+    ...(room.game==='song'?{songStartSeconds:room.songStartSeconds??0}:{}),
     content,dialogueLines:room.game==='dialogue'&&!['lobby','exhausted'].includes(room.phase)?room.dialogueLines:undefined,dialogueEnglish:room.game==='dialogue'&&room.phase!=='lobby'?room.dialogueEnglish:undefined,mobileImage:room.mobileImage,active:room.active,settled:room.settled,blocked:room.blocked,
     winner:room.winner,deadline:room.deadline,serverNow:now,notice:room.notice,clue:room.clue,skipVotes:room.skipVotes||[],
     teams:room.teams.map(({name,score})=>({name,score})),players:room.players.map(({id,name,team})=>({id,name,team})),
-    complete:room.phase==='exhausted'||room.game!=='lyrics'||Object.keys(room.settled).length===10,
+    ...(room.game==='lyrics'?{wordCount:blanks(room).length}:{}),
+    ...(lyricVote?{lyricVote:{attempt:lyricVote.attempt,voted:lyricVote.votes.has(player.id),...lyricVoteCount(room)}}:{}),
+    complete:room.phase==='exhausted'||room.game!=='lyrics'||lyricsComplete(room),
     ...(room.game==='characters'?{actorRevealed:!!room.actorRevealed,actorHintAvailable:!!room.content.hideActorUntilReveal&&!room.actorRevealed&&!!room.content.actor,availablePoints:characterPoints(room)}:{}),
     ...(host||finished?{answer}:{}),
   }

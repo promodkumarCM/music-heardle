@@ -290,6 +290,12 @@ html { scrollbar-gutter:stable; }
 .buzzer-integrated.app .dialogue-nav a { color:inherit; }
 .buzzer-setup-dialog { box-sizing:border-box;width:min(460px,calc(100% - 28px));max-height:85dvh;overflow:auto;padding:24px;border:1px solid #a58b5d;border-radius:16px;background:#222d25;color:#efe4cd;box-shadow:0 20px 80px #0008; }
 .buzzer-setup-dialog::backdrop { background:#101710aa; }
+.lyric-vote-dialog h2 { margin:0 0 8px; font-size:clamp(20px,5vw,25px); }
+.buzzer-setup-dialog .lyric-vote-timer { font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; color:#ffe1a0; }
+.lyric-vote-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.lyric-vote-dialog .lyric-vote-actions button { min-height:44px; }
+.lyric-vote-dialog .lyric-vote-actions button:first-child { background:#ccdfb3; color:#203520; border-color:#a6c58e; }
+.lyric-vote-dialog .lyric-vote-actions button:last-child { background:#ecc0b2; color:#472723; border-color:#ce9483; }
 .buzzer-room-dialog { width:min(620px,calc(100% - 28px)); }
 .buzzer-room-dialog>.lyrics-room-bar { margin-top:18px; }
 .buzzer-room-dialog .buzzer-lobby { margin-bottom:0; }
@@ -515,12 +521,23 @@ html { scrollbar-gutter:stable; }
 .party-answer-panel p,.party-setup p { font-size:14px;line-height:1.65; }
 .party-guess { display:flex;align-items:end;gap:12px;margin:18px 0;max-width:600px; }
 .party-guess label { flex:1; }
+.party-buzzer-controls {
+  display:grid;
+  gap:12px;
+  width:min(100%,280px);
+  margin:14px auto 18px;
+}
+.party-buzzer-controls > button {
+  box-sizing:border-box;
+  width:100%;
+}
+.party-answer-panel .party-skip-vote { min-height:44px; }
 .party-answer-panel .party-buzzer-countdown {
   display:flex;
   align-items:center;
   justify-content:center;
   gap:8px;
-  margin:10px auto 0;
+  margin:0;
   color:#f3dec0;
 }
 .party-buzzer-countdown strong {
@@ -528,16 +545,14 @@ html { scrollbar-gutter:stable; }
   font-variant-numeric:tabular-nums;
   color:#ffe1a0;
 }
-.party-answer-panel .party-buzzer-countdown + .team-buzzer { margin-top:6px; }
 /* The raised cap and pilot light make the buzzer the primary round action. */
 .party-answer-panel .team-buzzer {
   display:flex;
   align-items:center;
   justify-content:center;
   gap:12px;
-  width:min(100%, 280px);
   min-height:66px;
-  margin:14px auto 18px;
+  margin:0;
   padding:12px 18px;
   border:2px solid #ecb497;
   border-radius:14px;

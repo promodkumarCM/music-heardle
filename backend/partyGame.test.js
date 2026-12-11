@@ -18,7 +18,7 @@ test('room API supports all games, host scoring, creator participation, and scor
       const {status,data:r}=await post('/rooms',{mode:'host',game,teams:['A','B','C','D'],difficulty:'hard'})
       assert.equal(status,201);assert.equal(r.phase,'closed');assert.equal(r.teams.length,4)
       if(game==='dialogue'){assert.equal(r.dialogueEnglish,'An English line');assert.deepEqual(r.dialogueLines,lines)}
-      if(game==='lyrics')assert.equal(r.content.flat().filter(w=>w.id!==undefined).length,10)
+      if(game==='lyrics'){assert.equal(r.wordCount,6);assert.equal(r.content.length,1);assert.equal(r.content.flat().filter(w=>w.id!==undefined).length,6)}
     }
     let {data:host}=await post('/rooms',{mode:'host',game:'pictures',teams:['A','B']})
     const ht=host.token
@@ -43,8 +43,7 @@ test('room API supports all games, host scoring, creator participation, and scor
     assert.equal(r.phase,'exhausted');assert.equal(r.teams[0].score,100)
     r=(await post(`/rooms/${code}/action`,{action:'game',version:r.version,game:'dialogue'},creatorToken)).data
     assert.equal(r.game,'dialogue');assert.deepEqual(r.dialogueLines,lines);assert.equal(r.phase,'open');assert.equal(r.teams[0].score,100)
-    const {status,data:solo}=await post('/rooms',{mode:'solo',game:'lyrics',difficulty:'medium'})
-    assert.equal(status,201);assert.equal(solo.phase,'answering');assert.equal(solo.answer,undefined)
+    assert.equal((await post('/rooms',{mode:'solo',game:'lyrics',difficulty:'medium'})).status,400)
     assert.equal((await post('/rooms',{mode:'host',game:'pictures',teams:['Same','same']})).status,400)
   }finally{pool.query=original;await new Promise(resolve=>server.close(resolve))}
 })

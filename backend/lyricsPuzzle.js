@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto'
+export const lyricBlankCount = 6
 export const difficulties = ['easy', 'medium', 'hard']
 const normalize = value => value.normalize('NFC').replace(/[\u200c\u200d]/g, '').replace(/[^\p{L}\p{M}\p{N}]/gu, '')
 function candidatesFor(sections) {
@@ -28,17 +29,20 @@ function spacedCapacity(positions) {
   return count
 }
 export function canMakePuzzle(sections) {
-  if (!Array.isArray(sections) || !sections.every(section => typeof section === 'string')) return false
+  if (!Array.isArray(sections) || typeof sections[0] !== 'string') return false
+  sections = sections.slice(0, 1)
   const candidates = candidatesFor(sections), positions = wordPositions(sections)
   const eligible = candidates.flatMap((section, s) => section.map(index => positions.get(`${s}:${index}`)))
-  return spacedCapacity(eligible) >= 10
+  return spacedCapacity(eligible) >= lyricBlankCount
 }
 export function puzzle(sections, difficulty = 'easy') {
   if (!difficulties.includes(difficulty)) throw new Error('Unknown difficulty.')
+  // Catalog entries store the pallavi as the first section.
+  sections = sections.slice(0, 1)
   const candidates = candidatesFor(sections)
   const positions = wordPositions(sections)
   const eligible = candidates.flatMap((section, s) => section.map(index => `${s}:${index}`))
-  if (spacedCapacity(eligible.map(key => positions.get(key))) < 10) throw new Error('Song needs at least 10 non-consecutive unique Malayalam words.')
+  if (spacedCapacity(eligible.map(key => positions.get(key))) < lyricBlankCount) throw new Error('The pallavi needs six non-consecutive unique Malayalam words.')
   // Work with actual lyric lines, including newlines inside each stanza.
   const lines = []
   sections.forEach((section, sectionIndex) => {
@@ -61,12 +65,12 @@ export function puzzle(sections, difficulty = 'easy') {
     return line.words.filter(key => {
       if (!availableWords.has(key)) return false
       const position = positions.get(key)
-      // Preserve enough room for ten spaced blanks even after a random pick.
+      // Preserve enough room for six spaced blanks even after a random pick.
       const remaining = eligible.filter(other => availableWords.has(other) && Math.abs(positions.get(other) - position) > 1)
-      return spacedCapacity(remaining.map(other => positions.get(other))) >= 9 - hidden.size
+      return spacedCapacity(remaining.map(other => positions.get(other))) >= lyricBlankCount - 1 - hidden.size
     })
   }
-  // Six blanks in the difficulty's region, two in each other third.
+  // Bias picks toward the difficulty's third of the pallavi.
   // Balance picks across lines before adding another blank to the same line.
   function take(region, amount) {
     for (let i = 0; i < amount; i++) {
@@ -81,10 +85,10 @@ export function puzzle(sections, difficulty = 'easy') {
       line.count++
     }
   }
-  regions.forEach((region, index) => take(region, index === preferred ? 6 : 2))
+  regions.forEach((region, index) => take(region, index === preferred ? 4 : 1))
   // Sparse or repeated lyrics may not have enough eligible words in a third.
-  take(regions.flat(), 10 - hidden.size)
-  if (hidden.size !== 10) throw new Error('Song needs at least 10 unique Malayalam words.')
+  take(regions.flat(), lyricBlankCount - hidden.size)
+  if (hidden.size !== lyricBlankCount) throw new Error('The pallavi needs six non-consecutive unique Malayalam words.')
   let id = 0
   return sections.map((section, sectionIndex) => section.split(/(\s+)/).map((text, index) =>
     hidden.has(`${sectionIndex}:${index}`) ? { id: id++, text } : { text }
