@@ -8,7 +8,7 @@ test('room API supports all games, host scoring, creator participation, and scor
   const original=pool.query
   const lines=[{speaker:1,dialogue:'Question',dialogue_english:'Question'},{speaker:2,dialogue:'Reply',dialogue_english:'Reply'}]
   const lyric=Array.from({length:4},(_,s)=>Array.from({length:12},(_,w)=>'വാക്ക്'+String.fromCharCode(0x0d15+s)+String.fromCharCode(0x0d15+w)).join(' '))
-  pool.query=async sql=>[sql.includes('SELECT movie,aliases')?[]:sql.includes('picture_puzzles')?[{id:1,movie:'Movie',image_url:'/image.png'}]:sql.includes('lyric_songs')?[{id:1,sections:lyric}]:sql.includes('movie_puzzles')?[{id:1,movie:'Movie',clues:['1','2','3','4','5']}]:sql.includes('dialogues')?[{id:1,movie:'Movie',dialogue:'A line',dialogue_english:'An English line',dialogue_variants:[{dialogue:'A line',dialogue_english:'An English line',dialogue_lines:lines}]}]:[{id:1,title:'Song',movie:'Movie',youtube_id:'abc'}]]
+  pool.query=async sql=>[sql.includes('SELECT movie,aliases')?[]:sql.includes('picture_puzzles')?[{id:1,movie:'Movie',image_url:'/image.png'}]:sql.includes('lyric_songs')?[{id:1,movie:'Lyric Film',sections:lyric}]:sql.includes('movie_puzzles')?[{id:1,movie:'Movie',clues:['1','2','3','4','5']}]:sql.includes('dialogues')?[{id:1,movie:'Movie',dialogue:'A line',dialogue_english:'An English line',dialogue_variants:[{dialogue:'A line',dialogue_english:'An English line',dialogue_lines:lines}]}]:[{id:1,title:'Song',movie:'Movie',youtube_id:'abc'}]]
   const app=express();app.use(express.json());app.use('/party-game',router)
   const server=app.listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve))
   const base=`http://127.0.0.1:${server.address().port}/party-game`
@@ -18,7 +18,7 @@ test('room API supports all games, host scoring, creator participation, and scor
       const {status,data:r}=await post('/rooms',{mode:'host',game,teams:['A','B','C','D'],difficulty:'hard'})
       assert.equal(status,201);assert.equal(r.phase,'closed');assert.equal(r.teams.length,4)
       if(game==='dialogue'){assert.equal(r.dialogueEnglish,'An English line');assert.deepEqual(r.dialogueLines,lines)}
-      if(game==='lyrics'){assert.equal(r.wordCount,6);assert.equal(r.content.length,1);assert.equal(r.content.flat().filter(w=>w.id!==undefined).length,6)}
+      if(game==='lyrics'){assert.equal(r.wordCount,6);assert.equal(r.active,0);assert.equal(r.movie,'Lyric Film');assert.equal(r.content.length,1);assert.equal(r.content.flat().filter(w=>w.id!==undefined).length,6)}
     }
     let {data:host}=await post('/rooms',{mode:'host',game:'pictures',teams:['A','B']})
     const ht=host.token
@@ -43,6 +43,12 @@ test('room API supports all games, host scoring, creator participation, and scor
     assert.equal(r.phase,'exhausted');assert.equal(r.teams[0].score,100)
     r=(await post(`/rooms/${code}/action`,{action:'game',version:r.version,game:'dialogue'},creatorToken)).data
     assert.equal(r.game,'dialogue');assert.deepEqual(r.dialogueLines,lines);assert.equal(r.phase,'open');assert.equal(r.teams[0].score,100)
+    const {data:lyricsRoom}=await post('/rooms',{mode:'buzzer',game:'lyrics',name:'Lyrics Host'})
+    const {data:lyricsGuest}=await post(`/rooms/${lyricsRoom.code}/join`,{name:'Lyrics Guest'})
+    const {data:lyricsRound}=await post(`/rooms/${lyricsRoom.code}/action`,{action:'start',version:lyricsGuest.version},lyricsRoom.token)
+    assert.equal(lyricsRound.active,0)
+    assert.equal(lyricsRound.movie,'Lyric Film')
+    assert.equal(lyricsRound.content.flat().find(word=>word.id===0).text,null)
     assert.equal((await post('/rooms',{mode:'solo',game:'lyrics',difficulty:'medium'})).status,400)
     assert.equal((await post('/rooms',{mode:'host',game:'pictures',teams:['Same','same']})).status,400)
   }finally{pool.query=original;await new Promise(resolve=>server.close(resolve))}
