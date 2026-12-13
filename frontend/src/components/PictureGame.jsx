@@ -87,11 +87,11 @@ export default function PictureGame() {
           <PictureStage image={clue?.image_url} loading={loading} round={round} targetRef={targetRef} feedback={feedback}/>
           <section className="solo-answer" aria-label="Your answer">
             <div className="solo-prompt">
-              <h2>{result ? (result.skipped ? 'Round skipped' : 'Correct!') : 'Which movie?'}</h2>
+              <h2>{result ? 'Correct!' : 'Which movie?'}</h2>
               <span><span aria-hidden="true">★</span> {solved} solved</span>
             </div>
             {result ? <div className="solo-result" role="status">
-              {!result.skipped && <strong>{result.movie}</strong>}
+              <strong>{result.movie}</strong>
               <NextRoundCountdown onAdvance={next}/>
             </div> : clue && !loading ? (
               <form autoComplete="off" onSubmit={e=>{e.preventDefault();answer()}}>
@@ -103,7 +103,7 @@ export default function PictureGame() {
                   onChange={e=>{setGuess(e.target.value);setMessage('')}} disabled={busy}/>
                 {message && <p role="status">{message}</p>}
                 <div className="solo-actions">
-                  <button type="button" disabled={busy} onClick={()=>setResult({skipped:true})}>Skip picture</button>
+                  <button type="button" disabled={busy} onClick={next}>Skip picture</button>
                   <button type="submit" disabled={busy||!guess.trim()}>{busy?'Checking…':'Check answer'} <span aria-hidden="true">→</span></button>
                 </div>
               </form>
