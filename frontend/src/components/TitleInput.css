@@ -54,3 +54,31 @@
   background:#394563;
   border-color:#ffd47d;
 }
+.answer-suggestions { min-width:0; max-width:100%; }
+.answer-suggestions .title-options:not([hidden]) {
+  position:static;
+  width:100%;
+  margin:0 0 7px;
+  padding:0;
+  gap:6px;
+  border:0;
+  border-radius:0;
+  background:none;
+  box-shadow:none;
+  scroll-padding:0;
+}
+.answer-suggestions .title-options button {
+  width:auto;
+  min-height:42px;
+  padding:7px 12px;
+  color:#fff5da;
+  font:500 15px/1.3 system-ui,sans-serif;
+  background:#26332c;
+  border:1px solid #756442;
+  border-radius:10px;
+}
+.answer-suggestions .title-options button:is(:hover,:active,[aria-selected=true]) {
+  background:#414636;
+  border-color:#ffd47d;
+}
+.picture-match .answer-suggestions .title-options button {background:#293451}

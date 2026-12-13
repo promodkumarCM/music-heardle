@@ -3,15 +3,17 @@ import {pool} from './db.js'
 
 const movieGames=new Set(['characters','pictures','dialogue','clues'])
 const movieSources=['character_puzzles','picture_puzzles','dialogues','movie_puzzles','songs']
-const movieTitles=movieSources.map(table=>`SELECT CONVERT(movie USING utf8mb4) COLLATE utf8mb4_unicode_ci AS title FROM ${table}`).join(' UNION ')
-const releasedMovieTitles='SELECT title FROM malayalam_movie_titles UNION '+movieTitles
+const movieTitles=movieSources.map(table=>`SELECT CONVERT(movie USING utf8mb4) COLLATE utf8mb4_unicode_ci AS title, 1 AS playable FROM ${table}`).join(' UNION ALL ')
+const releasedMovieTitles='SELECT title, 0 AS playable FROM malayalam_movie_titles UNION ALL '+movieTitles
 
 async function searchTitles(source,query,prefixOnly=true){
   const match='LOCATE(LOWER(?), LOWER(title))'
-  const order=prefixOnly?'title':`(${match} = 1) DESC, title`
-  const [rows]=await pool.query(`SELECT DISTINCT title FROM (${source}) AS catalog
+  const order=prefixOnly
+    ? 'LOWER(title) = LOWER(?) DESC, MAX(playable) DESC, title'
+    : `(${match} = 1) DESC, title`
+  const [rows]=await pool.query(`SELECT title FROM (${source}) AS catalog
     WHERE ${match} ${prefixOnly?'= 1':'> 0'}
-    ORDER BY ${order} LIMIT 8`,prefixOnly?[query]:[query,query])
+    GROUP BY title ORDER BY ${order} LIMIT 8`,[query,query])
   return rows.map(row=>row.title)
 }
 

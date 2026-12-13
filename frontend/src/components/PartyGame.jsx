@@ -107,6 +107,7 @@ export default function PartyGame({mode='buzzer',game:gameProp,backdrop}) {
   const buzzerLocked=mode==='buzzer'&&phase==='answering'&&!canAnswer
   const attemptUsed=mode==='buzzer'&&room?.blocked.includes(room.team)
   const buzzerClass=attemptUsed?'team-buzzer team-buzzer-used':buzzerLocked?'team-buzzer team-buzzer-locked':'team-buzzer'
+  const suggestionsSlot=useRef(null)
   const {titles:suggestions,selectTitle}=useTitleSuggestions(guess,game,game!=='lyrics'&&phase==='answering'&&canAnswer&&mode!=='host',`${room?.round}:${room?.active}`)
   const settled=phase==='settled'
   const pictureMatch=mode==='buzzer'&&game==='pictures'&&!preflight&&phase!=='exhausted'
@@ -167,7 +168,7 @@ export default function PartyGame({mode='buzzer',game:gameProp,backdrop}) {
             {phase==='open'&&<button type="button" className="party-skip-vote" disabled={busy||room.skipVotes.includes(room.me)} onClick={()=>act('skip')}>{room.skipVotes.includes(room.me)?'Skip vote recorded':'Vote to skip round'} <span>{room.skipVotes.length}/{Math.floor(room.players.length/2)+1}</span></button>}
           </div>}
           {!pictureMatch&&attemptUsed&&!settled&&<p>Your attempt is used. Other players can still buzz.</p>}
-          {game!=='lyrics'&&phase==='answering'&&canAnswer&&mode!=='host'&&<form className="party-guess" onSubmit={e=>{e.preventDefault();act('guess',{guess})}}><div className="party-title-entry"><label htmlFor="party-title">{game==='song'?'Song name':'Movie name'}</label><TitleInput id="party-title" titles={suggestions} onAccept={title=>{selectTitle(title);setGuess(title)}} autoFocus required autoComplete="off" maxLength={255} value={guess} onChange={e=>setGuess(e.target.value)}/></div><button disabled={busy||!guess.trim()}>Submit answer</button></form>}
+          {game!=='lyrics'&&phase==='answering'&&canAnswer&&mode!=='host'&&<form className="party-guess" onSubmit={e=>{e.preventDefault();act('guess',{guess})}}><div className="party-title-entry"><label htmlFor="party-title">{game==='song'?'Song name':'Movie name'}</label><div className="answer-suggestions" ref={suggestionsSlot}/><TitleInput slotRef={suggestionsSlot} id="party-title" titles={suggestions} onAccept={title=>{selectTitle(title);setGuess(title)}} autoFocus required autoComplete="off" maxLength={255} value={guess} onChange={e=>setGuess(e.target.value)}/></div><button disabled={busy||!guess.trim()}>Submit answer</button></form>}
           {mode==='host'&&!settled&&<><div className="lyrics-controls">{room.teams.map((team,i)=><button key={i} disabled={busy} onClick={()=>act('mark',{team:i})}>{team.name} · +{game==='lyrics'?10:game==='clues'?120-room.clue*20:game==='characters'?room.availablePoints:100}</button>)}<button disabled={busy} onClick={()=>act('reveal')}>Nobody · Reveal</button></div><details><summary>Check answer</summary><p>{room.answer}</p></details></>}
           {game==='clues'&&!settled&&room.clue<5&&<button disabled={busy||mode==='buzzer'&&phase!=='open'} onClick={()=>act('clue')}>Next clue ({room.clue}/5)</button>}
           {mode==='solo'&&!settled&&<button disabled={busy} onClick={()=>act('reveal')}>Reveal · 0 points</button>}
