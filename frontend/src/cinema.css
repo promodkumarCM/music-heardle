@@ -907,3 +907,38 @@ button.support-pay:disabled { opacity:.6; cursor:not-allowed; }
   font-weight:600;
   text-decoration:none;
 }
+
+.buzzer-setup-dialog .lobby-players {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  padding:0;
+  list-style:none;
+}
+.lobby-players li {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  max-width:100%;
+  box-sizing:border-box;
+  min-height:44px;
+  padding:4px 6px 4px 12px;
+  border:1px solid #a58b5d;
+  border-radius:10px;
+  background:#17251e;
+  color:#fff1d3;
+  overflow-wrap:anywhere;
+}
+.lobby-players li span:only-child { padding-right:6px; }
+.buzzer-setup-dialog .lobby-players button {
+  flex:none;
+  width:36px;
+  height:36px;
+  padding:0;
+  font:22px/1 system-ui;
+  background:transparent;
+  color:#dfc18a;
+  border-color:transparent;
+  cursor:pointer;
+}
+.lobby-players button:is(:hover,:focus-visible) { background:#75372e; color:white; }

@@ -37,7 +37,15 @@ export function partyAction(room, player, body, now=Date.now()) {
   if(body.action!=='vote-lyric'&&body.version!==room.version)fail('The round changed. Try again.')
   const creator=player.id===room.creator
   const a=body.action
-  if(a==='start') {
+  if(a==='remove-player') {
+    if(!creator)fail('Only the room creator can remove players.',403)
+    if(room.mode!=='buzzer'||room.phase!=='lobby')fail('Players can only be removed before the game starts.')
+    const index=room.players.findIndex(p=>p.id===body.playerId)
+    if(index<0||body.playerId===room.creator)fail('Choose another player in the lobby.')
+    room.players.splice(index,1)
+    room.teams.splice(index,1)
+    room.players.forEach((p,i)=>{p.team=i})
+  } else if(a==='start') {
     if(!creator||room.phase!=='lobby')fail('Only the room creator can start from the lobby.')
     if(room.mode==='buzzer'&&room.players.length<2)fail('Wait for at least two players.')
     if(room.game==='lyrics'&&room.active==null)chooseWord(room)

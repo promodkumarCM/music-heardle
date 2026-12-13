@@ -123,7 +123,14 @@ export default function PartyGame({mode='buzzer',game:gameProp,backdrop}) {
     </section>}
     {session&&!room&&<p>Connecting… <button onClick={()=>{location.hash='#'}}>All games</button></p>}
       {room&&phase==='lobby'&&<section className="party-setup clue-case">
-        {mode==='buzzer'?<><h2>Room {room.code}</h2><p>Share this code or link. Everyone joins as a player, including you.</p><div className="party-invite-actions"><button onClick={copyLink}>Copy invite link</button><a href={`https://wa.me/?text=${encodeURIComponent(joinLink)}`} target="_blank" rel="noopener noreferrer">Share on WhatsApp</a></div><input aria-label="Room invite link" readOnly value={joinLink}/><p role="status">{copied}</p><ul>{room.players.map(p=><li key={p.id}>{p.name}{p.id===room.me?' (you)':''}</li>)}</ul>{room.creator?<button disabled={busy||room.players.length<2} onClick={()=>act('start')}>Start game · {room.players.length} players</button>:<p>Waiting for the room creator to start.</p>}</>:<><h2>Ready to play</h2><button disabled={busy} onClick={()=>act('start')}>Start game</button></>}
+        {mode==='buzzer'?<><h2>Room {room.code}</h2><p>Share this code or link. Everyone joins as a player, including you.</p><div className="party-invite-actions"><button onClick={copyLink}>Copy invite link</button><a href={`https://wa.me/?text=${encodeURIComponent(joinLink)}`} target="_blank" rel="noopener noreferrer">Share on WhatsApp</a></div><input aria-label="Room invite link" readOnly value={joinLink}/><p role="status">{copied}</p><ul className="lobby-players" aria-label="Players">
+          {room.players.map(player=><li key={player.id}>
+            <span>{player.name}{player.id===room.me?' (you)':''}</span>
+            {room.creator&&player.id!==room.me&&<button type="button" disabled={busy}
+              aria-label={`Remove ${player.name} from room`}
+              onClick={()=>act('remove-player',{playerId:player.id})}>×</button>}
+          </li>)}
+        </ul>{room.creator?<button disabled={busy||room.players.length<2} onClick={()=>act('start')}>Start game · {room.players.length} players</button>:<p>Waiting for the room creator to start.</p>}</>:<><h2>Ready to play</h2><button disabled={busy} onClick={()=>act('start')}>Start game</button></>}
       </section>}
     {error&&preflight&&<p role="alert">{error}</p>}
     </dialog>

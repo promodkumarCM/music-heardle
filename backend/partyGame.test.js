@@ -28,12 +28,21 @@ test('room API supports all games, host scoring, creator participation, and scor
     let {data:r}=await post('/rooms',{mode:'buzzer',game:'pictures',name:'Creator'})
     const creatorToken=r.token,code=r.code
     assert.equal(r.players[0].id,r.me);assert.equal(r.phase,'lobby');assert.equal(r.content,null)
+    const {data:guest}=await post(`/rooms/${code}/join`,{name:'Guest'})
     const joined=await post(`/rooms/${code}/join`,{name:'Second'})
     assert.equal(joined.status,200);const playerToken=joined.data.token
     r=joined.data
+    const remove=(token,playerId)=>post(`/rooms/${code}/action`,{action:'remove-player',playerId,version:r.version},token)
+    assert.equal((await remove(playerToken,guest.me)).status,403)
+    assert.equal((await remove(creatorToken,r.players[0].id)).status,409)
+    r=(await remove(creatorToken,guest.me)).data
+    assert.deepEqual(r.players.map(p=>[p.name,p.team]),[['Creator',0],['Second',1]])
+    assert.deepEqual(r.teams.map(t=>t.name),['Creator','Second'])
+    assert.equal((await remove(guest.token,joined.data.me)).status,403)
     assert.equal((await post(`/rooms/${code}/action`,{action:'start',version:r.version},playerToken)).status,409)
     r=(await post(`/rooms/${code}/action`,{action:'start',version:r.version},creatorToken)).data
     assert.equal(r.answer,undefined);assert.equal(r.phase,'open')
+    assert.equal((await remove(creatorToken,joined.data.me)).status,409)
     assert.equal((await post(`/rooms/${code}/join`,{name:'Late'})).status,409)
     r=(await post(`/rooms/${code}/action`,{action:'buzz',version:r.version},creatorToken)).data
     const observer=await fetch(base+`/rooms/${code}`,{headers:{Authorization:`Bearer ${playerToken}`}}).then(response=>response.json())
