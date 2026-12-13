@@ -1,0 +1,107 @@
+.cinema-home.party-page.picture-match {
+  --gold:#ffd078;
+  --line:#313750;
+  background:radial-gradient(ellipse at top,#202744,transparent 65%),#0c1020;
+  color:#faf8f3;
+  font-family:system-ui,sans-serif;
+  padding:0 16px;
+  min-height:100svh;
+}
+.picture-match .dialogue-shell {
+  width:100%;
+  max-width:1100px;
+  margin:auto;
+  padding:0 0 max(18px,env(safe-area-inset-bottom));
+}
+.match-header {display:flex;align-items:center;gap:12px;padding:20px 0}
+.match-header a {
+  display:grid;place-items:center;
+  color:white;background:#ffffff09;
+  border:1px solid #ffffff24;border-radius:14px;
+  width:42px;height:42px;
+}
+.match-header small {display:block;font:800 10px system-ui;letter-spacing:2px;color:var(--gold)}
+.match-header h1 {margin:2px 0 0;font:800 23px/1.1 system-ui;letter-spacing:-.7px;color:#fff}
+.match-header strong {
+  margin-left:auto;border:1px solid #ffd07844;background:#ffd0780f;
+  padding:7px 12px;border-radius:20px;color:var(--gold);font:700 13px system-ui;
+}
+.picture-match .party-round:has(>.party-answer-panel) {
+  display:grid;grid-template-columns:minmax(0,1.7fr) minmax(310px,1fr);
+  align-items:center;gap:26px;padding:0;
+}
+.picture-match .party-round>.picture-theatre {
+  margin:auto;width:100%;padding:0;background:none;
+}
+.picture-match .picture-theatre .picture-screen {
+  border:0;border-radius:18px;overflow:hidden;background:#080b14;
+  box-shadow:0 0 0 1px #ffffff20,0 12px 28px #0003;
+}
+.picture-match .party-round>.party-answer-panel {
+  background:#191e33;border:1px solid var(--line);border-radius:20px;
+  padding:24px;margin:0;min-width:0;text-align:center;
+}
+.picture-match .party-round .party-answer-panel h2 {
+  font:700 18px/1.25 system-ui;color:#faf8f3;margin:0;
+}
+.picture-match h2[data-phase=open]::before {
+  content:"";display:inline-block;width:8px;height:8px;margin:0 10px 2px 0;
+  background:#55e3ae;box-shadow:0 0 0 4px #55e3ae18;border-radius:50%;
+}
+.picture-match .party-round .party-answer-panel p {color:#c3cae0;font:14px/1.4 system-ui;margin:6px 0}
+.picture-match .party-buzzer-controls {width:100%;margin:16px 0 0;gap:12px}
+.picture-match .party-answer-panel .team-buzzer {
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  border-radius:15px;min-height:68px;height:auto;padding:14px;
+  font:800 22px system-ui;letter-spacing:-.4px;
+}
+.picture-match .party-answer-panel .team-buzzer:enabled {
+  background:linear-gradient(#ff5751,#e42c3c);color:white;
+  border:1px solid #ff8478;box-shadow:0 4px #941f32,0 8px 18px #ee36452b;
+}
+.picture-match .party-answer-panel .team-buzzer:enabled:active {transform:translateY(3px);box-shadow:none}
+.picture-match .party-answer-panel .party-skip-vote {
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  background:transparent;color:#dae0f4;border:1px solid #414963;
+  border-radius:12px;font:600 14px system-ui;padding:8px;
+}
+.picture-match .party-skip-vote span {font:700 12px system-ui;padding:3px 8px;background:#30374f;color:#ffd078;border-radius:10px}
+.picture-match .game-page-menu {margin-top:16px}
+.picture-match .game-page-menu .party-scores {
+  display:flex;gap:10px;overflow-x:auto;flex-wrap:nowrap;padding:0 0 6px;margin:0;
+}
+.picture-match .party-scores>div {
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  flex:1 0 auto;min-width:124px;padding:14px;
+  background:#171d31;border:1px solid var(--line);border-radius:14px;
+}
+.picture-match .party-scores>div[data-self=true] {border-color:#b99554;background:#ffd0780c}
+.picture-match .party-scores>div.winning {border-color:#55e3ae}
+.picture-match .party-scores>div span {font:600 14px system-ui;color:#e3e7f6;max-width:16ch;overflow-wrap:anywhere}
+.picture-match .party-scores>div strong {font:800 15px system-ui;color:var(--gold);white-space:nowrap}
+.picture-match .game-toolbar {margin-top:10px;background:none;border:0;padding:0}
+.picture-match .game-toolbar-actions {justify-content:center;flex-wrap:wrap}
+.picture-match .game-toolbar-actions .game-menu-action {font:500 13px system-ui;color:#bec6df;background:none;border:none;padding:10px}
+@media(max-width:800px){
+  .picture-match .dialogue-shell {max-width:540px}
+  .picture-match .party-round:has(>.party-answer-panel) {grid-template-columns:minmax(0,1fr);gap:14px}
+  .picture-match .party-round>.picture-theatre {max-width:62svh}
+  .picture-match .party-round>.party-answer-panel {padding:16px}
+  .picture-match .party-answer-panel .team-buzzer {min-height:58px}
+  .picture-match .party-buzzer-controls {margin-top:12px}
+  .picture-match .party-scores>div {padding:12px 10px}
+  .match-header {padding:14px 0}
+}
+.picture-match .picture-theatre .picture-screen {aspect-ratio:auto}
+.picture-match .picture-screen picture {position:static;height:auto}
+.picture-match .picture-screen img {height:auto;max-height:58svh}
+.picture-match .party-answer-panel .party-buzzed-player {
+  background:#293451;border:0;border-radius:10px;padding:8px;
+}
+.picture-match .party-guess {display:grid;grid-template-columns:100%;margin:16px 0 0}
+.picture-match .party-title-entry label {display:block;text-align:left;margin-bottom:8px;color:#ccd5f1}
+.picture-match .party-title-entry input {background:#0d1226;border-color:#485471;border-radius:10px}
+.picture-match .party-guess>button {background:var(--gold);color:#141729;border:0;border-radius:10px;min-height:44px;font-weight:700}
+.picture-match .game-toolbar-actions {display:flex;gap:4px;width:100%}
+.picture-match .game-toolbar-actions .game-menu-action {flex:0 0 auto;padding:10px 6px}
+.picture-match .game-toolbar-actions .game-leave-action {color:#ffaaa7}
