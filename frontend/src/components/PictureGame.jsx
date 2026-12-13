@@ -49,16 +49,15 @@ export default function PictureGame() {
   const clue = clues[round]
   const suggestionsSlot=useRef(null)
   const {titles:suggestions,selectTitle}=useTitleSuggestions(guess,'pictures',!!clue&&!result,clue?.id)
-  async function answer(reveal = false) {
-    if (!clue || result || requestRef.current || (!reveal && !guess.trim())) return
+  async function answer() {
+    if (!clue || result || requestRef.current || !guess.trim()) return
     requestRef.current = true; setBusy(true); setError(''); setMessage('')
     try {
-      const data = await guessPicture(clue.id, guess, reveal)
+      const data = await guessPicture(clue.id, guess)
       if (!mounted.current) return
-      if (data.correct || reveal) {
-        setResult({ ...data, revealed: reveal })
-        if (data.correct) { setSolved(value => value + 1); showFeedback('correct') }
-        else clearFeedback()
+      if (data.correct) {
+        setResult(data)
+        setSolved(value => value + 1); showFeedback('correct')
       } else { showFeedback('wrong'); setMessage('Not quite. Check your spelling or try another movie.'); inputRef.current?.focus() }
     } catch (err) { if (mounted.current) setError(err.message) }
     finally { requestRef.current = false; if (mounted.current) setBusy(false) }
@@ -77,8 +76,8 @@ export default function PictureGame() {
       <div className="dialogue-shell">
         <PictureStage image={clue?.image_url} loading={loading} round={round} targetRef={targetRef} feedback={feedback}/>
         <section className="dialogue-answer" aria-label="Your answer">
-          {result ? <div className="dialogue-result" role="status"><span className="cinema-eyebrow">{result.skipped ? 'Round skipped' : result.correct ? '✦ THAT’S A WRAP. YOU GOT IT!' : 'THE FILM BEHIND THE LINE'}</span><h2>{result.movie}</h2><NextRoundCountdown onAdvance={next}/></div>
-            : clue && !loading ? <form autoComplete="off" onSubmit={e => { e.preventDefault(); answer() }}><label htmlFor="movie-guess">Which movie is this from?</label><div className="answer-suggestions" ref={suggestionsSlot}/><div className="dialogue-input-row"><TitleInput slotRef={suggestionsSlot} titles={suggestions} onAccept={title=>{selectTitle(title);setGuess(title);setMessage('')}} ref={inputRef} id="movie-guess" autoComplete="off" spellCheck={false} maxLength={255} placeholder="Type the movie name…" value={guess} onChange={e => { setGuess(e.target.value); setMessage('') }} disabled={busy} /><button type="submit" disabled={busy || !guess.trim()}>{busy ? 'Checking…' : 'Check answer'} <span aria-hidden="true">→</span></button></div><div className="dialogue-form-bottom"><span>English or Malayalam titles accepted.</span><button type="button" disabled={busy} onClick={()=>setResult({skipped:true})}>Skip picture →</button><button type="button" disabled={busy} onClick={() => answer(true)}>Reveal movie</button></div></form> : null}
+          {result ? <div className="dialogue-result" role="status"><span className="cinema-eyebrow">{result.skipped ? 'Round skipped' : '✦ THAT’S A WRAP. YOU GOT IT!'}</span><h2>{result.movie}</h2><NextRoundCountdown onAdvance={next}/></div>
+            : clue && !loading ? <form autoComplete="off" onSubmit={e => { e.preventDefault(); answer() }}><label htmlFor="movie-guess">Which movie is this from?</label><div className="answer-suggestions" ref={suggestionsSlot}/><div className="dialogue-input-row"><TitleInput slotRef={suggestionsSlot} titles={suggestions} onAccept={title=>{selectTitle(title);setGuess(title);setMessage('')}} ref={inputRef} id="movie-guess" autoComplete="off" spellCheck={false} maxLength={255} placeholder="Type the movie name…" value={guess} onChange={e => { setGuess(e.target.value); setMessage('') }} disabled={busy} /><button type="submit" disabled={busy || !guess.trim()}>{busy ? 'Checking…' : 'Check answer'} <span aria-hidden="true">→</span></button></div><div className="dialogue-form-bottom"><span>English or Malayalam titles accepted.</span><button type="button" disabled={busy} onClick={()=>setResult({skipped:true})}>Skip picture →</button></div></form> : null}
           {message && <p className="dialogue-feedback" role="status">{message}</p>}
           {error && <div className="dialogue-feedback" role="alert">{error}{!clue && <button onClick={() => setRetry(value => value + 1)}>Retry</button>}</div>}
         </section>
