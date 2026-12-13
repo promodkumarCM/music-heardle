@@ -159,3 +159,27 @@ body:has(.app .wood-radio)::before {
   margin-top:12px;
   border-radius:3px 3px 24px 24px;
 }
+
+#root:has(.song-game-page) { width:100%; min-width:0 }
+.app.song-game-page { width:100%; min-width:0; box-sizing:border-box; padding-inline:clamp(10px,4vw,24px) }
+.song-game-page .wood-radio { width:100%; max-width:100%; box-sizing:border-box; min-width:0 }
+.song-game-page .wood-radio :is(.radio-console,.radio-tuner-search,.radio-grille,.radio-game-panel,.guess-row,.title-field) {
+  min-width:0; box-sizing:border-box; max-width:100%;
+}
+.song-game-page .wood-radio .song-start {
+  display:grid; width:100%; min-width:0; gap:6px; margin:0; color:#382510; font:600 14px/1.2 system-ui;
+}
+.song-game-page .wood-radio .song-start label { display:grid; gap:4px; min-width:0; color:inherit }
+.song-game-page .wood-radio .radio-tuner-search :is(.song-start,.title-field,.guess-row) input {
+  width:100%; min-width:0; box-sizing:border-box; margin:0; padding:5px 8px; height:34px;
+  color:#302211; background:#fff8e4; font:16px system-ui;
+}
+.song-game-page .wood-radio .radio-tuner-search input::placeholder { color:#705c43; opacity:1 }
+.song-game-page .wood-radio .song-start button {
+  width:100%; min-height:34px; margin:0; padding:5px; background:#20392e; color:#fff1cf; font:700 15px system-ui;
+}
+.song-game-page .leaderboard .chart-toggle span {color:#f4dfbb}
+.clip-dialog { box-sizing:border-box; width:min(92vw,400px); padding:18px; border:1px solid #dfc18a; border-radius:16px; background:#1b2921; color:#fff1cf; font:16px/1.45 system-ui }
+.clip-dialog::backdrop {background:#000b}
+.clip-dialog summary {cursor:pointer; padding:10px 0; color:#dfc18a}
+.clip-dialog button {margin-top:12px; width:100%; background:#dfc18a; color:#18241d}

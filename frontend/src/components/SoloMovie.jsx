@@ -15,7 +15,7 @@ export function MovieHeader({title, badge, mode='Solo'}) {
 }
 
 export function MovieAnswer({inputRef, suggestions, selectTitle, guess, setGuess, setMessage,
-  busy, disabled, onCheck, onSkip, skipLabel, children}) {
+  busy, disabled, onCheck, onSkip, skipLabel}) {
   const slot = useRef(null)
   const update = text => { setGuess(text); setMessage('') }
   return <form autoComplete="off" onSubmit={event=>{event.preventDefault();onCheck()}}>
@@ -27,6 +27,5 @@ export function MovieAnswer({inputRef, suggestions, selectTitle, guess, setGuess
       <button type="button" disabled={busy||disabled} onClick={onSkip}>{skipLabel}</button>
       <button type="submit" disabled={busy||disabled||!guess.trim()}>{busy?'Checking…':'Check answer'} <span aria-hidden="true">→</span></button>
     </div>
-    {children}
   </form>
 }
