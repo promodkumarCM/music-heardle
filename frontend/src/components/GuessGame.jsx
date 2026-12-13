@@ -1,3 +1,4 @@
+import TitleInput from './TitleInput'
 import NextRoundCountdown from './NextRoundCountdown'
 import StockFinished from './StockFinished'
 import { useEffect, useRef, useState } from 'react'
@@ -164,9 +165,7 @@ export default function GuessGame({ onScoreSaved }) {
               <p className="radio-hint" role="status">{playbackStatus}</p>
 
               <form className="guess-row" autoComplete="off" onSubmit={handleSubmit}>
-                <input
-                  aria-label="Guess song"
-                  list="song-title-suggestions"
+                <TitleInput aria-label="Guess song" titles={suggestions} onAccept={title=>{setSuggestions([]);setGuess(title)}}
                   autoComplete="off"
                   spellCheck={false}
                   value={guess}
@@ -174,7 +173,6 @@ export default function GuessGame({ onScoreSaved }) {
                   placeholder="Guess song..."
                   maxLength={255}
                 />
-                <datalist id="song-title-suggestions">{suggestions.map(title=><option key={title} value={title}/>)}</datalist>
                 <div className="radio-guess-actions"><button type="submit" disabled={busy||!guess.trim()}>Guess</button><button type="button" disabled={busy} onClick={giveUp}>Give up</button><button type="button" disabled={busy} onClick={()=>finishRound('skip')}>Skip →</button></div>
               </form>
           </>
