@@ -5,7 +5,7 @@ import DialogueText from './DialogueText'
 import Clapperboard from './Clapperboard'
 import GameModes from './GameModes'
 import useTitleSuggestions from '../lib/useTitleSuggestions'
-import TitleInput from './TitleInput'
+import {MovieHeader, MovieAnswer} from './SoloMovie'
 import { useEffect, useRef, useState } from 'react'
 import { fetchDialogues, guessDialogue } from '../lib/api'
 import RoundFeedback, { useRoundFeedback } from './RoundFeedback'
@@ -51,7 +51,6 @@ export default function DialogueGame() {
   return () => controller.abort()
   }, [retry])
   const clue = clues[round]
-  const suggestionsSlot=useRef(null)
   const {titles:suggestions,selectTitle}=useTitleSuggestions(guess,'dialogue',!!clue&&!result,clue?.id)
   async function answer(reveal = false) {
     if (!clue || result || requestRef.current || (!reveal && !guess.trim())) return
@@ -71,7 +70,6 @@ export default function DialogueGame() {
     clearTimeout(turnTimer.current)
     turnLock.current = false
     setTurningPage(null)
-    inputRef.current?.focus({ preventScroll: true })
   }
   function next() {
     if (turnLock.current || requestRef.current || !clue) return
@@ -87,25 +85,37 @@ export default function DialogueGame() {
   }
   if(!loading&&clues.length>0&&round>=clues.length)return <main className="cinema-home"><div className="dialogue-shell"><GameModes game="dialogue"/><StockFinished game="dialogue"/></div></main>
   return (
-    <main className="cinema-home dialogue-page">
-      <div className="dialogue-shell">
-        <DialogueText lines={clue?.dialogue_lines} text={clue?.dialogue} english={clue?.dialogue_english}>
-         {content=><Clapperboard round={round+1} targetRef={targetRef} feedback={<RoundFeedback feedback={feedback}/>} footer={solved+' SOLVED · NAME THE MOVIE'}>
-          {loading ? <span role="status">Setting the scene…</span> : clue?content: 'No dialogue loaded.'}
-         </Clapperboard>}
-        </DialogueText>
-        <section className="dialogue-answer" aria-label="Your answer">
-          {result ? <div className="dialogue-result" role="status"><span className="cinema-eyebrow">{result.skipped ? 'Round skipped' : result.correct ? '✦ THAT’S A WRAP. YOU GOT IT!' : 'THE FILM BEHIND THE LINE'}</span><h2>{result.movie}</h2><NextRoundCountdown onAdvance={next}/></div>
-            : clue && !loading ? <form autoComplete="off" onSubmit={e => { e.preventDefault(); answer() }}><label htmlFor="movie-guess">Which movie is this from?</label><div className="answer-suggestions" ref={suggestionsSlot}/><div className="dialogue-input-row"><TitleInput slotRef={suggestionsSlot} titles={suggestions} onAccept={title=>{selectTitle(title);setGuess(title);setMessage('')}} ref={inputRef} id="movie-guess" autoComplete="off" spellCheck={false} maxLength={255} placeholder="Type the movie name…" value={guess} onChange={e => { setGuess(e.target.value); setMessage('') }} disabled={busy || !!turningPage} /><button type="submit" disabled={busy || !!turningPage || !guess.trim()}>{busy ? 'Checking…' : 'Check answer'} <span aria-hidden="true">→</span></button></div><div className="dialogue-form-bottom"><span>English or Malayalam titles accepted.</span><button type="button" disabled={busy || !!turningPage} onClick={()=>setResult({skipped:true})}>Skip dialogue →</button><button type="button" disabled={busy || !!turningPage} onClick={() => answer(true)}>Reveal movie</button></div></form> : null}
-          {message && <p className="dialogue-feedback" role="status">{message}</p>}
-          {error && <div className="dialogue-feedback" role="alert">{error}{!clue && <button onClick={() => setRetry(value => value + 1)}>Retry</button>}</div>}
-        </section>
-        <footer className="dialogue-endnote">No clock. No rush. Just your love of cinema.</footer>
-        <div className="game-page-menu">
-          <header className="dialogue-nav"><a href="#">← All games</a><span>PADAM / GAME 03</span></header>
-          <div className="dialogue-heading"><p className="cinema-eyebrow">THE DIALOGUE ROUND</p><h1>Guess the Movie</h1><p>One dialogue. One unforgettable film.</p></div>
-          <GameModes game="dialogue" />
+    <main className="cinema-home picture-solo solo-dialogue">
+      <div className="solo-shell">
+        <MovieHeader title="Guess the Movie" badge={clue && `Round ${round+1}`}/>
+        <div className="solo-play">
+          <div className="solo-scene">
+            <DialogueText lines={clue?.dialogue_lines} text={clue?.dialogue} english={clue?.dialogue_english}>
+              {content=><Clapperboard round={round+1} targetRef={targetRef} feedback={<RoundFeedback feedback={feedback}/>}>
+                {loading ? <span role="status">Setting the scene…</span> : clue?content:'No dialogue loaded.'}
+              </Clapperboard>}
+            </DialogueText>
+          </div>
+          <section className="solo-answer" aria-label="Your answer">
+            <div className="solo-prompt">
+              <h2>{result ? (result.correct?'Correct!':'Movie revealed') : 'Which movie?'}</h2>
+              <span>★ {solved} solved</span>
+            </div>
+            {result ? <div className="solo-result" role="status">
+              <strong>{result.movie}</strong>
+              <NextRoundCountdown onAdvance={next}/>
+            </div> : clue && !loading && (
+              <MovieAnswer inputRef={inputRef} suggestions={suggestions} selectTitle={selectTitle}
+                guess={guess} setGuess={setGuess} setMessage={setMessage} busy={busy} disabled={!!turningPage}
+                onCheck={answer} onSkip={next} skipLabel="Skip dialogue">
+                <button className="solo-reveal" type="button" disabled={busy||!!turningPage} onClick={()=>answer(true)}>Reveal movie</button>
+              </MovieAnswer>
+            )}
+            {message && <p role="status">{message}</p>}
+            {error && <div role="alert">{error}{!clue && <button onClick={()=>setRetry(value=>value+1)}>Retry</button>}</div>}
+          </section>
         </div>
+        <GameModes game="dialogue"/>
       </div>
     </main>
   )
