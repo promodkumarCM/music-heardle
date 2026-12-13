@@ -74,7 +74,15 @@ body:has(.picture-solo) { background:#0f1010; }
   border-color:transparent;
 }
 .solo-actions button:disabled {opacity:.6;cursor:default}
-.solo-actions button:enabled:hover {filter:brightness(1.12);border-color:#fff1cf}
+/* Touch browsers can keep :hover active after advancing to the next picture. */
+.solo-actions button[type=button]:enabled:is(:hover,:active,:focus) {
+  background:#26332c;
+  color:#fff1cf;
+  border-color:#dfc18a;
+}
+@media (hover:hover) {
+  .solo-actions button[type=submit]:enabled:hover {background:#e8c78b}
+}
 .solo-answer p,.solo-answer [role=alert] {color:#ffb7ab;font-size:14px}
 .solo-result {text-align:center;overflow-wrap:anywhere}
 .solo-result strong {color:#dfc18a;font:750 24px system-ui}
