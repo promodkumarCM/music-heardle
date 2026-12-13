@@ -51,6 +51,7 @@ export default function DialogueGame() {
   return () => controller.abort()
   }, [retry])
   const clue = clues[round]
+  const suggestionsSlot=useRef(null)
   const {titles:suggestions,selectTitle}=useTitleSuggestions(guess,'dialogue',!!clue&&!result,clue?.id)
   async function answer(reveal = false) {
     if (!clue || result || requestRef.current || (!reveal && !guess.trim())) return
@@ -95,7 +96,7 @@ export default function DialogueGame() {
         </DialogueText>
         <section className="dialogue-answer" aria-label="Your answer">
           {result ? <div className="dialogue-result" role="status"><span className="cinema-eyebrow">{result.skipped ? 'Round skipped' : result.correct ? '✦ THAT’S A WRAP. YOU GOT IT!' : 'THE FILM BEHIND THE LINE'}</span><h2>{result.movie}</h2><NextRoundCountdown onAdvance={next}/></div>
-            : clue && !loading ? <form autoComplete="off" onSubmit={e => { e.preventDefault(); answer() }}><label htmlFor="movie-guess">Which movie is this from?</label><div className="dialogue-input-row"><TitleInput titles={suggestions} onAccept={title=>{selectTitle(title);setGuess(title);setMessage('')}} ref={inputRef} id="movie-guess" autoComplete="off" spellCheck={false} maxLength={255} placeholder="Type the movie name…" value={guess} onChange={e => { setGuess(e.target.value); setMessage('') }} disabled={busy || !!turningPage} /><button type="submit" disabled={busy || !!turningPage || !guess.trim()}>{busy ? 'Checking…' : 'Check answer'} <span aria-hidden="true">→</span></button></div><div className="dialogue-form-bottom"><span>English or Malayalam titles accepted.</span><button type="button" disabled={busy || !!turningPage} onClick={()=>setResult({skipped:true})}>Skip dialogue →</button><button type="button" disabled={busy || !!turningPage} onClick={() => answer(true)}>Reveal movie</button></div></form> : null}
+            : clue && !loading ? <form autoComplete="off" onSubmit={e => { e.preventDefault(); answer() }}><label htmlFor="movie-guess">Which movie is this from?</label><div className="answer-suggestions" ref={suggestionsSlot}/><div className="dialogue-input-row"><TitleInput slotRef={suggestionsSlot} titles={suggestions} onAccept={title=>{selectTitle(title);setGuess(title);setMessage('')}} ref={inputRef} id="movie-guess" autoComplete="off" spellCheck={false} maxLength={255} placeholder="Type the movie name…" value={guess} onChange={e => { setGuess(e.target.value); setMessage('') }} disabled={busy || !!turningPage} /><button type="submit" disabled={busy || !!turningPage || !guess.trim()}>{busy ? 'Checking…' : 'Check answer'} <span aria-hidden="true">→</span></button></div><div className="dialogue-form-bottom"><span>English or Malayalam titles accepted.</span><button type="button" disabled={busy || !!turningPage} onClick={()=>setResult({skipped:true})}>Skip dialogue →</button><button type="button" disabled={busy || !!turningPage} onClick={() => answer(true)}>Reveal movie</button></div></form> : null}
           {message && <p className="dialogue-feedback" role="status">{message}</p>}
           {error && <div className="dialogue-feedback" role="alert">{error}{!clue && <button onClick={() => setRetry(value => value + 1)}>Retry</button>}</div>}
         </section>

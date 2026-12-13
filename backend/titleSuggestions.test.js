@@ -26,7 +26,8 @@ test('autocomplete validates input, uses the right catalog, and only returns mat
       for(const table of ['malayalam_movie_titles','picture_puzzles','dialogues','movie_puzzles','character_puzzles','songs'])assert.ok(sql.includes(`FROM ${table}`))
       sharedCatalogs.push(sql)
       assert.match(sql,/WHERE LOCATE\(LOWER\(\?\), LOWER\(title\)\) = 1/)
-      assert.deepEqual(args,['Ma'])
+      assert.deepEqual(args,['Ma','Ma'])
+      assert.ok(sql.includes('ORDER BY LOWER(title) = LOWER(?) DESC, MAX(playable) DESC, title'))
     }
     assert.equal(new Set(sharedCatalogs).size,1)
     await post({game:'song',query:'Ma'})

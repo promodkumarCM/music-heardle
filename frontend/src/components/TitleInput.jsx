@@ -2,7 +2,7 @@ import {forwardRef, useId, useLayoutEffect, useRef, useState} from 'react'
 import {createPortal} from 'react-dom'
 import './TitleInput.css'
 
-export default forwardRef(function TitleInput({titles, onAccept, value, ...props}, ref) {
+export default forwardRef(function TitleInput({titles, onAccept, value, slotRef, ...props}, ref) {
   const field = useRef(null)
   const list = useRef(null)
   const id = useId()
@@ -13,9 +13,21 @@ export default forwardRef(function TitleInput({titles, onAccept, value, ...props
   const matches = titles.filter(title => title.toLowerCase().includes(query) && title.toLowerCase() !== query)
   const open = !!(focused && !props.disabled && !composing && query && matches.length && !titles.includes(value))
 
-  // Keep the choices outside clipping containers such as the radio dial.
+  // Preserve the row during lookups and blur so a tap on Submit cannot miss.
+  useLayoutEffect(() => {
+    const slot = slotRef?.current
+    if (!slot) return
+    if (!value) slot.style.minHeight = ''
+    else if (open) slot.style.minHeight = (list.current.offsetHeight + 7) + 'px'
+  }, [slotRef, value, open])
+
+  // Only the radio dial needs a floating panel outside its clipping container.
   useLayoutEffect(() => {
     if (!open) return
+    if (slotRef) {
+      field.current.scrollIntoView({block:'nearest',inline:'nearest'})
+      return
+    }
     const viewport = window.visualViewport
     const panel = list.current
     function position() {
@@ -46,7 +58,7 @@ export default forwardRef(function TitleInput({titles, onAccept, value, ...props
       viewport?.removeEventListener('resize', position)
       viewport?.removeEventListener('scroll', position)
     }
-  }, [open, titles])
+  }, [open, titles, slotRef])
 
   useLayoutEffect(() => {
     setActive(-1)
@@ -76,7 +88,7 @@ export default forwardRef(function TitleInput({titles, onAccept, value, ...props
   }
 
   return <span className="title-field" ref={field}>
-    <input {...props} ref={ref} value={value} role="combobox" aria-autocomplete="list"
+    <input {...props} ref={ref} value={value} autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} role="combobox" aria-autocomplete="list"
       aria-expanded={open} aria-controls={open ? id : undefined}
       aria-activedescendant={open && matches[active] ? id+'-'+active : undefined}
       onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)}
@@ -93,6 +105,6 @@ export default forwardRef(function TitleInput({titles, onAccept, value, ...props
             {title.slice(0,start)}<b>{title.slice(start,start+query.length)}</b>{title.slice(start+query.length)}
           </button>
         })}
-      </div>, document.body)}
+      </div>, slotRef?.current ?? document.body)}
   </span>
 })
