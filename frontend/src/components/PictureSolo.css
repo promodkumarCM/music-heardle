@@ -1,12 +1,15 @@
-body:has(.picture-solo) { background:#0c1020; }
+body:has(.picture-solo) { background:#0f1010; }
 .cinema-home.picture-solo {
   min-height:100svh;
   padding:0 16px max(16px,env(safe-area-inset-bottom));
   box-sizing:border-box;
-  background:radial-gradient(ellipse at top,#202744,transparent 65%),#0c1020;
-  color:#faf8f3;
+  background:#0f1010;
+  color:#eee1c8;
   font-family:system-ui,sans-serif;
 }
+.picture-solo .match-header :is(a,h1) { color:#eee1c8; }
+.picture-solo .match-header :is(small,strong) { color:#dfc18a; }
+.picture-solo .match-header strong { background:#dfc18a0f; border-color:#a1875466; }
 .solo-shell { max-width:1100px; margin:auto; }
 .solo-play {
   display:grid;
@@ -24,7 +27,7 @@ body:has(.picture-solo) { background:#0c1020; }
   aspect-ratio:auto;
   border:none;
   border-radius:18px;
-  background:#080b14;
+  background:#121512;
   box-shadow:0 0 0 1px #ffffff20,0 12px 28px #0003;
 }
 .picture-solo .picture-screen picture { position:static; height:auto; }
@@ -32,54 +35,54 @@ body:has(.picture-solo) { background:#0c1020; }
 .solo-answer {
   padding:22px;
   min-width:0;
-  background:#191e33;
-  border:1px solid #343b55;
+  background:#1b271f;
+  border:1px solid #605c43;
   border-radius:18px;
 }
 .solo-prompt,.solo-actions {display:flex;align-items:center;gap:10px}
 .solo-prompt {justify-content:space-between;margin-bottom:16px}
-.solo-prompt h2 {margin:0;color:white;font:750 20px/1.2 system-ui;letter-spacing:-.4px}
-.solo-prompt>span {color:#ffd078;font:650 13px system-ui;white-space:nowrap}
+.solo-prompt h2 {margin:0;color:#eee1c8;font:750 20px/1.2 system-ui;letter-spacing:-.4px}
+.solo-prompt>span {color:#dfc18a;font:650 13px system-ui;white-space:nowrap}
 .picture-solo .solo-answer .title-field input {
   padding:14px;
-  background:#0d1226;
-  color:white;
-  border:1px solid #485471;
+  background:#202922;
+  color:#eee1c8;
+  border:1px solid #a18754;
   border-radius:11px;
   font:16px/1.25 system-ui;
 }
-.solo-answer input::placeholder {color:#a1acc8}
-.solo-answer input:focus {outline:2px solid #ffd078;outline-offset:1px}
-.solo-answer .answer-suggestions .title-options button {background:#293451;border-color:#536185}
-.solo-answer .answer-suggestions .title-options button:is(:hover,[aria-selected=true]) {border-color:#ffd078}
+.solo-answer input::placeholder {color:#b4b5a4}
+.solo-answer input:focus {outline:2px solid #dfc18a;outline-offset:1px}
+.solo-answer .answer-suggestions .title-options button {background:#26332c;border-color:#756442}
+.solo-answer .answer-suggestions .title-options button:is(:hover,[aria-selected=true]) {border-color:#dfc18a}
 .solo-actions {margin-top:12px}
 .solo-actions button,.solo-answer [role=alert] button {
   min-height:48px;
   padding:8px;
   border-radius:11px;
-  border:1px solid #495470;
+  border:1px solid #857352;
   font:650 14px system-ui;
-  color:#e0e6f9;
+  color:#eee1c8;
   background:transparent;
   flex:1;
   cursor:pointer;
 }
 .solo-actions button[type=submit] {
   flex:1.55;
-  background:#ffd078;
-  color:#171828;
+  background:#dfc18a;
+  color:#20180d;
   border-color:transparent;
 }
 .solo-actions button:disabled {opacity:.6;cursor:default}
 .solo-actions button:enabled:hover {filter:brightness(1.12);border-color:#fff1cf}
 .solo-answer p,.solo-answer [role=alert] {color:#ffb7ab;font-size:14px}
 .solo-result {text-align:center;overflow-wrap:anywhere}
-.solo-result strong {color:#ffd078;font:750 24px system-ui}
+.solo-result strong {color:#dfc18a;font:750 24px system-ui}
 .picture-solo .game-toolbar {margin:12px 0 0;padding:0;border:0;background:none}
 .picture-solo .game-toolbar-actions {display:flex;justify-content:center;flex-wrap:wrap;width:100%;gap:8px}
 .picture-solo .game-toolbar-actions .game-menu-action {
   flex:0 0 auto;
-  color:#c2cce4;
+  color:#dfc18a;
   font:500 13px system-ui;
   background:none;
   border:0;
