@@ -58,9 +58,12 @@ export default function PartyGame({mode='buzzer',game:gameProp,backdrop}) {
       finally{inflight=false}
     }
     poll();const timer=setInterval(poll,mode==='buzzer'?400:1500)
-    return()=>{alive=false;clearInterval(timer)}
-  },[session,mode])
-  const countdownDeadline=room?.deadline||room?.nextRoundAt
+    const refresh=room?.nextRoundAt
+      ? setTimeout(poll,Math.max(0,room.nextRoundAt-offset.current-Date.now()))
+      : null
+    return()=>{alive=false;clearInterval(timer);clearTimeout(refresh)}
+  },[session,mode,room?.nextRoundAt])
+  const countdownDeadline=room?.deadline
   useEffect(()=>{
     if(!countdownDeadline){setRemaining(0);return}
     const tick=()=>setRemaining(Math.max(0,Math.ceil((countdownDeadline-Date.now()-offset.current)/1000)))
@@ -160,7 +163,7 @@ export default function PartyGame({mode='buzzer',game:gameProp,backdrop}) {
           {mode==='host'&&!settled&&<><div className="lyrics-controls">{room.teams.map((team,i)=><button key={i} disabled={busy} onClick={()=>act('mark',{team:i})}>{team.name} · +{game==='lyrics'?10:game==='clues'?120-room.clue*20:game==='characters'?room.availablePoints:100}</button>)}<button disabled={busy} onClick={()=>act('reveal')}>Nobody · Reveal</button></div><details><summary>Check answer</summary><p>{room.answer}</p></details></>}
           {game==='clues'&&!settled&&room.clue<5&&<button disabled={busy||mode==='buzzer'&&phase!=='open'} onClick={()=>act('clue')}>Next clue ({room.clue}/5)</button>}
           {mode==='solo'&&!settled&&<button disabled={busy} onClick={()=>act('reveal')}>Reveal · 0 points</button>}
-          {settled&&<><p className="party-revealed-answer">{room.answer}</p>{game==='clues'?<NextRoundCountdown seconds={remaining}/>:<button disabled={busy} onClick={()=>act(game==='lyrics'&&!room.complete?'continue':'next')}>{game==='lyrics'&&!room.complete?'Next word':'Next round'} →</button>}
+          {settled&&<><p className="party-revealed-answer">{room.answer}</p>{room.complete?<NextRoundCountdown key={room.nextRoundAt} deadline={room.nextRoundAt-offset.current}/>:<button disabled={busy} onClick={()=>act('continue')}>Next word →</button>}
             {room.creator&&room.complete&&mode!=='solo'&&<form className="party-switch" onSubmit={e=>{e.preventDefault();act('game',{game:nextGame})}}><label>Switch game · keep scores<select value={nextGame} onChange={e=>setNextGame(e.target.value)}>{Object.entries(games).map(([key,title])=><option key={key} value={key}>{title}</option>)}</select></label><button disabled={busy||nextGame===game}>Switch game</button></form>}
           </>}
         </section>

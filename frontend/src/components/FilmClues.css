@@ -98,3 +98,13 @@
 }
 .next-round-countdown { display:grid; gap:6px; max-width:280px; margin:12px auto 0; color:#f3e7cc; }
 .next-round-countdown progress { width:100%; accent-color:#dfc18a; }
+.radio-round-result .next-round-countdown {
+  flex:1;
+  min-width:0;
+  margin:0;
+  gap:2px;
+  color:inherit;
+  font:600 11px/1.2 system-ui,sans-serif;
+  text-align:center;
+}
+.radio-round-result .next-round-countdown progress { height:8px; min-width:0; }

@@ -28,7 +28,6 @@ export default function ClueGame() {
   },[round,setupOpen])
   const [guess,setGuess]=useState('')
   const {titles:suggestions,selectTitle}=useTitleSuggestions(guess,'clues',round?.status==='active',round?.token)
-  const [advanceIn,setAdvanceIn]=useState(5)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const [message,setMessage]=useState('')
@@ -42,10 +41,9 @@ export default function ClueGame() {
     if(lock.current||busy) return
     lock.current=true;setBusy(true);setError('');setMessage('')
     try {
-      if(action==='skip'){await clueGameRequest(`${round.token}/skip`);action='start'}
       const data=await clueGameRequest(action==='start'?'start':`${round.token}/${action}`,action==='start'?{previousId:round?.puzzleId}:{guess})
       if(!alive.current)return
-      setRound(data);setExpired(false)
+      setRound(action==='skip'?{...round,...data}:data);setExpired(false)
       if(action==='start'||action==='reveal')clearFeedback()
       if(data.incorrect)showFeedback('wrong')
       if(data.status==='correct'&&!credited.current.has(data.token))showFeedback('correct')
@@ -76,15 +74,6 @@ export default function ClueGame() {
     const interval=setInterval(tick,200)
     return ()=>clearInterval(interval)
   },[timerSeconds,active,expired,error,busy,round?.token,round?.clues.length])
-  const completed=round?.status==='correct'||round?.status==='revealed'
-  useEffect(()=>{
-    if(!completed)return
-    const nextAt=Date.now()+5000
-    setAdvanceIn(5)
-    const interval=setInterval(()=>setAdvanceIn(Math.max(0,Math.ceil((nextAt-Date.now())/1000))),200)
-    const timer=setTimeout(()=>{setAdvanceIn(0);actRef.current('start')},5000)
-    return()=>{clearInterval(interval);clearTimeout(timer)}
-  },[completed,round?.token])
   if(round?.status==='exhausted')return <main className="cinema-home"><div className="dialogue-shell"><GameModes game="clues"/><StockFinished game="clues"/></div></main>
   return <main className="cinema-home clue-page"><div className="dialogue-shell">
     {!round&&<><button className="buzzer-setup-launch" onClick={()=>setSetupOpen(true)}>Set up game</button><dialog ref={setupDialog} className="buzzer-setup-dialog clue-timer-dialog" aria-labelledby="clue-setup-title" onCancel={()=>setSetupOpen(false)} onClose={()=>setSetupOpen(false)}>
@@ -104,7 +93,7 @@ export default function ClueGame() {
     </dialog></>}
     <FilmClues targetRef={targetRef} clues={round?.clues||[]} roundKey={round?.token} busy={busy} feedback={<RoundFeedback feedback={feedback}/>} />
     <section className="dialogue-answer" aria-label="Movie answer">
-      {active&&!expired?<form autoComplete="off" onSubmit={e=>{e.preventDefault();act('guess')}}><label htmlFor="clue-guess">Which movie connects the clues?</label><div className="dialogue-input-row"><input id="clue-guess" value={guess} onChange={e=>setGuess(e.target.value)} maxLength={255} autoComplete="off" placeholder="Type the movie name…" disabled={busy}/><button disabled={busy||!guess.trim()}>Check answer →</button></div><MovieSuggestions titles={suggestions} onSelect={title=>{selectTitle(title);setGuess(title)}}/><div className="clue-actions"><button type="button" disabled={busy} onClick={()=>act('skip')}>Skip movie →</button><span>Type the beginning of a movie title for suggestions. Small spelling mistakes are accepted.</span></div></form>:round&&!expired?<div className="dialogue-result" role="status"><p className="cinema-eyebrow">{round.status==='correct'?`CASE CLOSED · +${round.points} POINTS`:'THE ANSWER WAS'}</p><h2>{round.movie}</h2>{error?<button disabled={busy} onClick={()=>act('start')}>Retry loading round</button>:<NextRoundCountdown seconds={advanceIn}/>}</div>:null}
+      {active&&!expired?<form autoComplete="off" onSubmit={e=>{e.preventDefault();act('guess')}}><label htmlFor="clue-guess">Which movie connects the clues?</label><div className="dialogue-input-row"><input id="clue-guess" value={guess} onChange={e=>setGuess(e.target.value)} maxLength={255} autoComplete="off" placeholder="Type the movie name…" disabled={busy}/><button disabled={busy||!guess.trim()}>Check answer →</button></div><MovieSuggestions titles={suggestions} onSelect={title=>{selectTitle(title);setGuess(title)}}/><div className="clue-actions"><button type="button" disabled={busy} onClick={()=>act('skip')}>Skip movie →</button><span>Type the beginning of a movie title for suggestions. Small spelling mistakes are accepted.</span></div></form>:round&&!expired?<div className="dialogue-result" role="status"><p className="cinema-eyebrow">{round.status==='skipped'?'Round skipped':round.status==='correct'?`CASE CLOSED · +${round.points} POINTS`:'THE ANSWER WAS'}</p><h2>{round.movie}</h2>{error?<button disabled={busy} onClick={()=>act('start')}>Retry loading round</button>:<NextRoundCountdown key={round.token} onAdvance={()=>act('start')}/>}</div>:null}
       {message&&<p className="dialogue-feedback" role="status">{message}</p>}
       {error&&<p className="dialogue-feedback" role="alert">{error}</p>}
       {expired&&!busy&&<button onClick={()=>act('start')}>{expired?'Start a new movie':'Retry'}</button>}
