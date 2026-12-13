@@ -1,7 +1,7 @@
 import StockFinished from './StockFinished'
 import FilmClues from './FilmClues'
 import GameModes from './GameModes'
-import TitleInput from './TitleInput'
+import {MovieHeader, MovieAnswer} from './SoloMovie'
 import NextRoundCountdown from './NextRoundCountdown'
 import useTitleSuggestions from '../lib/useTitleSuggestions'
 import { useEffect, useRef, useState } from 'react'
@@ -27,7 +27,6 @@ export default function ClueGame() {
     else if((round||!setupOpen)&&dialog.open)dialog.close()
   },[round,setupOpen])
   const [guess,setGuess]=useState('')
-  const suggestionsSlot=useRef(null)
   const {titles:suggestions,selectTitle}=useTitleSuggestions(guess,'clues',round?.status==='active',round?.token)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
@@ -42,9 +41,15 @@ export default function ClueGame() {
     if(lock.current||busy) return
     lock.current=true;setBusy(true);setError('');setMessage('')
     try {
+      if(action==='skip'){
+        await clueGameRequest(round.token+'/skip')
+        if(!alive.current)return
+        setRound({...round,status:'skipped'})
+        action='start'
+      }
       const data=await clueGameRequest(action==='start'?'start':`${round.token}/${action}`,action==='start'?{previousId:round?.puzzleId}:{guess})
       if(!alive.current)return
-      setRound(action==='skip'?{...round,...data}:data);setExpired(false)
+      setRound(data);setExpired(false)
       if(action==='start'||action==='reveal')clearFeedback()
       if(data.incorrect)showFeedback('wrong')
       if(data.status==='correct'&&!credited.current.has(data.token))showFeedback('correct')
@@ -76,7 +81,8 @@ export default function ClueGame() {
     return ()=>clearInterval(interval)
   },[timerSeconds,active,expired,error,busy,round?.token,round?.clues.length])
   if(round?.status==='exhausted')return <main className="cinema-home"><div className="dialogue-shell"><GameModes game="clues"/><StockFinished game="clues"/></div></main>
-  return <main className="cinema-home clue-page"><div className="dialogue-shell">
+  return <main className="cinema-home picture-solo solo-clues"><div className="solo-shell">
+    <MovieHeader title="Five Clues" badge={score+" pts"}/>
     {!round&&<><button className="buzzer-setup-launch" onClick={()=>setSetupOpen(true)}>Set up game</button><dialog ref={setupDialog} className="buzzer-setup-dialog clue-timer-dialog" aria-labelledby="clue-setup-title" onCancel={()=>setSetupOpen(false)} onClose={()=>setSetupOpen(false)}>
       <div className="buzzer-dialog-heading"><h2 id="clue-setup-title">Before the first clue</h2><button aria-label="Close timer setup" disabled={busy} onClick={()=>setSetupOpen(false)}>×</button></div>
       <form onSubmit={e=>{e.preventDefault();if(timerChoice==='custom'&&!validCustom)return;setTimerSeconds(timerChoice==='custom'?Number(customSeconds):Number(timerChoice));act('start')}}>
@@ -92,13 +98,9 @@ export default function ClueGame() {
       </form>
       {error&&<p role="alert">{error}</p>}
     </dialog></>}
+    {round&&<div className="solo-play">
+    <div className="solo-scene">
     <FilmClues targetRef={targetRef} clues={round?.clues||[]} roundKey={round?.token} busy={busy} feedback={<RoundFeedback feedback={feedback}/>} />
-    <section className="dialogue-answer" aria-label="Movie answer">
-      {active&&!expired?<form autoComplete="off" onSubmit={e=>{e.preventDefault();act('guess')}}><label htmlFor="clue-guess">Which movie connects the clues?</label><div className="answer-suggestions" ref={suggestionsSlot}/><div className="dialogue-input-row"><TitleInput slotRef={suggestionsSlot} titles={suggestions} onAccept={title=>{selectTitle(title);setGuess(title)}} id="clue-guess" value={guess} onChange={e=>setGuess(e.target.value)} maxLength={255} autoComplete="off" placeholder="Type the movie name…" disabled={busy}/><button disabled={busy||!guess.trim()}>Check answer →</button></div><div className="clue-actions"><button type="button" disabled={busy} onClick={()=>act('skip')}>Skip movie →</button><span>Type the beginning of a movie title for suggestions. Small spelling mistakes are accepted.</span></div></form>:round&&!expired?<div className="dialogue-result" role="status"><p className="cinema-eyebrow">{round.status==='skipped'?'Round skipped':round.status==='correct'?`CASE CLOSED · +${round.points} POINTS`:'THE ANSWER WAS'}</p><h2>{round.movie}</h2>{error?<button disabled={busy} onClick={()=>act('start')}>Retry loading round</button>:<NextRoundCountdown key={round.token} onAdvance={()=>act('start')}/>}</div>:null}
-      {message&&<p className="dialogue-feedback" role="status">{message}</p>}
-      {error&&<p className="dialogue-feedback" role="alert">{error}</p>}
-      {expired&&!busy&&<button onClick={()=>act('start')}>{expired?'Start a new movie':'Retry'}</button>}
-    </section>
     {active&&!expired&&<div className="clue-board-controls">
       <span>{timerSeconds?timerSeconds+'s per clue':'Timer off'}</span>
       {round.clues.length<5?<button disabled={busy} onClick={()=>act('next')}>Next clue · {round.availablePoints-20} pts →</button>:<button disabled={busy} onClick={()=>act('reveal')}>Reveal movie →</button>}
@@ -108,12 +110,24 @@ export default function ClueGame() {
       <strong role="timer" aria-label="Seconds remaining">{remaining}s</strong>
       <div className="clue-clock-track"><div style={{width:Math.min(100,remaining/timerSeconds*100)+'%'}} /></div>
     </div>}
-    <div className="clue-score"><span>THIS VISIT <strong>{score} pts</strong></span><span>{active?'UP FOR GRABS':'ROUND SCORE'} <strong>{active?round.availablePoints:round?.points||0} pts</strong></span></div>
-    <footer className="dialogue-endnote">100 → 80 → 60 → 40 → 20 points · Reveal unlocks after clue five.</footer>
-    <div className="game-page-menu">
-      <header className="dialogue-nav"><a href="#">← All games</a><span>PADAM / GAME 04</span></header>
-      <div className="dialogue-heading"><p className="cinema-eyebrow">THE FIVE-CLUE MYSTERY</p><h1>Five clues.<br/><em>One movie.</em></h1><p>The sooner it clicks, the more points you earn.</p></div>
-      <GameModes game="clues" />
     </div>
+    <section className="solo-answer" aria-label="Movie answer">
+      <div className="solo-prompt">
+        <h2>{expired?'Round expired':active?'Which movie?':round.status==='correct'?'Correct!':round.status==='skipped'?'Round skipped':'Movie revealed'}</h2>
+        {!expired&&<span>{active?round.availablePoints:round.points||0} pts</span>}
+      </div>
+      {active&&!expired?<MovieAnswer suggestions={suggestions} selectTitle={selectTitle}
+                guess={guess} setGuess={setGuess} setMessage={setMessage} busy={busy}
+        onCheck={()=>act('guess')} onSkip={()=>act('skip')} skipLabel="Skip movie"/>
+      :!expired&&<div className="solo-result" role="status">
+        <strong>{round.movie}</strong>
+        {error?<button disabled={busy} onClick={()=>act('start')}>Retry loading round</button>:round.status!=='skipped'&&<NextRoundCountdown key={round.token} onAdvance={()=>act('start')}/>}
+      </div>}
+      {message&&<p role="status">{message}</p>}
+      {error&&<p role="alert">{error}</p>}
+      {expired&&!busy&&<button onClick={()=>act('start')}>Start a new movie</button>}
+    </section>
+    </div>}
+    <GameModes game="clues"/>
   </div></main>
 }

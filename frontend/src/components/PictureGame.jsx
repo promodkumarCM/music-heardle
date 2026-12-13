@@ -3,11 +3,9 @@ import StockFinished from './StockFinished'
 import {stockOrder} from '../lib/stockOrder'
 import PictureStage from './PictureStage'
 import './PictureGame.css'
-import './PictureBuzzer.css'
-import './PictureSolo.css'
 import GameModes from './GameModes'
 import useTitleSuggestions from '../lib/useTitleSuggestions'
-import TitleInput from './TitleInput'
+import {MovieHeader, MovieAnswer} from './SoloMovie'
 import { useEffect, useRef, useState } from 'react'
 import { fetchPictures, guessPicture } from '../lib/api'
 import { useRoundFeedback } from './RoundFeedback'
@@ -49,7 +47,6 @@ export default function PictureGame() {
   return () => controller.abort()
   }, [retry])
   const clue = clues[round]
-  const suggestionsSlot=useRef(null)
   const {titles:suggestions,selectTitle}=useTitleSuggestions(guess,'pictures',!!clue&&!result,clue?.id)
   async function answer() {
     if (!clue || result || requestRef.current || !guess.trim()) return
@@ -76,13 +73,7 @@ export default function PictureGame() {
   return (
     <main className="cinema-home picture-solo">
       <div className="solo-shell">
-        <header className="match-header">
-          <a href="#" aria-label="All games">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
-          </a>
-          <div><small>PADAM · SOLO</small><h1>Picture Clues</h1></div>
-          {clue && <strong>Round {round+1}</strong>}
-        </header>
+        <MovieHeader title="Picture Clues" badge={clue && `Round ${round+1}`}/>
         <div className="solo-play">
           <PictureStage image={clue?.image_url} loading={loading} round={round} targetRef={targetRef} feedback={feedback}/>
           <section className="solo-answer" aria-label="Your answer">
@@ -94,20 +85,11 @@ export default function PictureGame() {
               <strong>{result.movie}</strong>
               <NextRoundCountdown onAdvance={next}/>
             </div> : clue && !loading ? (
-              <form autoComplete="off" onSubmit={e=>{e.preventDefault();answer()}}>
-                <div className="answer-suggestions" ref={suggestionsSlot}/>
-                <TitleInput slotRef={suggestionsSlot} titles={suggestions}
-                  onAccept={title=>{selectTitle(title);setGuess(title);setMessage('')}}
-                  ref={inputRef} id="movie-guess" aria-label="Movie name" maxLength={255}
-                  placeholder="Type the movie name…" value={guess}
-                  onChange={e=>{setGuess(e.target.value);setMessage('')}} disabled={busy}/>
-                {message && <p role="status">{message}</p>}
-                <div className="solo-actions">
-                  <button type="button" disabled={busy} onClick={next}>Skip picture</button>
-                  <button type="submit" disabled={busy||!guess.trim()}>{busy?'Checking…':'Check answer'} <span aria-hidden="true">→</span></button>
-                </div>
-              </form>
+              <MovieAnswer inputRef={inputRef} suggestions={suggestions} selectTitle={selectTitle}
+                guess={guess} setGuess={setGuess} setMessage={setMessage} busy={busy}
+                onCheck={answer} onSkip={next} skipLabel="Skip picture"/>
             ) : null}
+            {message && <p role="status">{message}</p>}
             {error && <div role="alert">{error}{!clue && <button onClick={()=>setRetry(value=>value+1)}>Retry</button>}</div>}
           </section>
         </div>

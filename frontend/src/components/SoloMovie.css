@@ -1,0 +1,88 @@
+.solo-scene { min-width:0; }
+.solo-dialogue .clapperboard { margin:30px 0 12px; }
+.solo-dialogue .clapper-body { padding:38px 18px 4px; }
+.solo-dialogue .clapper-body blockquote {
+  display:block;
+  min-height:0;
+  max-height:44svh;
+  overflow:auto;
+  padding:16px 0;
+}
+.solo-dialogue .clapper-meta,.solo-dialogue .clapper-footer {display:none}
+.solo-dialogue .dialogue-conversation {gap:12px;padding:0}
+.solo-dialogue .dialogue-bubble {padding:10px 14px;font-size:17px;line-height:1.6}
+.cinema-home .dialogue-language {
+  margin:12px auto;
+  padding:4px;
+  max-width:440px;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  border-radius:14px;
+  border:1px solid #554f39;
+  background:#161e19;
+}
+.cinema-home .dialogue-language button {
+  min-height:40px;
+  padding:5px 2px;
+  background:transparent;
+  color:#e4ddc9;
+  border-radius:10px;
+  font:600 13px/1.35 system-ui,sans-serif;
+}
+.cinema-home .dialogue-language button:hover:not(:disabled) {background:#354135;color:#fff4d8}
+.cinema-home .dialogue-language button[aria-pressed=true]:enabled {
+  background:#dfc18a;
+  color:#182219;
+}
+.solo-answer .solo-reveal {
+  display:block;
+  margin:8px auto -6px;
+  min-height:42px;
+  font:600 14px system-ui;
+  color:#dfc18a;
+  background:transparent;
+  border:0;
+}
+.solo-answer .solo-reveal:enabled:hover {background:#26332c;color:#fff1cf}
+.solo-clues .clue-board-controls button,.solo-clues .solo-result button {
+  background:#dfc18a;
+  color:#20180d;
+  border:0;
+  font:650 14px system-ui;
+  min-height:44px;
+}
+.solo-clues .clue-board-controls {margin:10px 0 0}
+.solo-answer .solo-actions button:disabled {opacity:1;color:#c4c6b8;background:#354038;border-color:#536050}
+.party-page:not(.picture-match) .party-guess .party-title-entry label {display:block;margin-bottom:8px}
+.party-page:not(.picture-match) .party-guess .title-field input {border-radius:11px;min-height:46px}
+.party-page:not(.picture-match) .party-guess>button {border-radius:11px;min-height:46px;font:650 14px system-ui}
+@media(max-width:800px){
+  .solo-dialogue .clapperboard {margin:14px 0 8px}
+  .solo-dialogue .dialogue-language {margin:10px auto 0}
+  .solo-dialogue .clapper-body blockquote {max-height:35svh}
+  .solo-dialogue .dialogue-language-text {font-size:17px}
+  .solo-dialogue .clapper-body {padding-inline:12px}
+  .solo-dialogue .dialogue-turn {max-width:95%}
+  .solo-dialogue .dialogue-speaker-label {font-size:9px}
+}
+@media(max-width:380px){
+  .solo-dialogue .match-header h1 {font-size:18px}
+  .solo-dialogue .match-header {gap:8px}
+  .solo-dialogue .match-header strong {font-size:12px;padding:6px 8px}
+  .solo-dialogue .solo-actions button {padding-inline:3px;font-size:13px}
+}
+.movie-match:not(.picture-match) .match-header :is(small,strong) {color:#dfc18a}
+.movie-match:not(.picture-match) .match-header strong {border-color:#a1875466;background:#dfc18a0f}
+.movie-match:not(.picture-match) .party-answer-panel {
+  background:#1b271f;
+  border:1px solid #605c43;
+  border-radius:16px;
+  color:#eee1c8;
+}
+.movie-match:not(.picture-match) .party-answer-panel h2 {font:700 18px/1.3 system-ui}
+.movie-match:not(.picture-match) .party-guess>button:enabled {background:#dfc18a;color:#20180d}
+.movie-match:not(.picture-match) .party-guess>button:disabled {background:#354038;color:#c4c6b8;opacity:1}
+@media(max-width:440px){
+  .movie-match .match-header h1 {font-size:18px}
+  .movie-match .match-header strong {padding:6px 8px;white-space:nowrap}
+}

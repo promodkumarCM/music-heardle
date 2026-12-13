@@ -1,3 +1,4 @@
+import {MovieHeader} from './SoloMovie'
 import {scoreboardOrder} from '../lib/scoreboardOrder.mjs'
 import './PictureBuzzer.css'
 import StockFinished from './StockFinished'
@@ -110,9 +111,10 @@ export default function PartyGame({mode='buzzer',game:gameProp,backdrop}) {
   const suggestionsSlot=useRef(null)
   const {titles:suggestions,selectTitle}=useTitleSuggestions(guess,game,game!=='lyrics'&&phase==='answering'&&canAnswer&&mode!=='host',`${room?.round}:${room?.active}`)
   const settled=phase==='settled'
+  const movieMatch=['pictures','dialogue','clues','characters'].includes(game)&&!preflight&&phase!=='exhausted'
   const pictureMatch=mode==='buzzer'&&game==='pictures'&&!preflight&&phase!=='exhausted'
   const status=phase==='open'?'Buzzers open — first to buzz answers.':phase==='answering'&&mode==='buzzer'?`${room.winner.name} buzzed in` :settled?'Answer revealed':mode==='host'?'Listen to your teams, then award the answer.':'Your turn'
-  return <>{preflight&&backdrop}<main className={`cinema-home party-page ${pictureMatch?"picture-match":""} ${preflight?'party-preflight':''} ${game==='lyrics'?'lyrics-page':''}`}><div className="dialogue-shell">
+  return <>{preflight&&backdrop}<main className={`cinema-home party-page ${movieMatch?"movie-match":""} ${pictureMatch?"picture-match":""} ${preflight?'party-preflight':''} ${game==='lyrics'?'lyrics-page':''}`}><div className="dialogue-shell">
     <dialog ref={setupDialog} className="buzzer-setup-dialog party-setup-dialog" aria-label={`${labels[mode]} setup`} onCancel={()=>{location.hash='#'}}>
       <div className="buzzer-dialog-heading"><h2>{games[game]} · {labels[mode]}</h2><a className="popup-close" href="#" aria-label="Close setup">×</a></div>
     {!session&&<section className="party-setup clue-case" aria-label={`${labels[mode]} setup`}>
@@ -144,11 +146,7 @@ export default function PartyGame({mode='buzzer',game:gameProp,backdrop}) {
     </dialog>
     {room&&!preflight&&<>
       {phase==='exhausted'?<>{mode!=='solo'&&<PartyResults key={game} teams={room.teams} playerTeam={mode==='buzzer'?room.team:undefined}/>}<StockFinished game={game}/>{room.creator&&mode!=='solo'&&<form className="party-switch" onSubmit={e=>{e.preventDefault();act('game',{game:nextGame})}}><label>Switch game · keep scores<select value={nextGame} onChange={e=>setNextGame(e.target.value)}>{Object.entries(games).map(([key,title])=><option key={key} value={key}>{title}</option>)}</select></label><button disabled={busy||nextGame===game}>Switch game</button></form>}</>:phase!=='lobby'&&<>
-        {pictureMatch&&<header className="match-header">
-          <a href="#" aria-label="All games"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a>
-          <div><small>PADAM · BUZZER</small><h1>Picture Clues</h1></div>
-          <strong>Round {room.round}</strong>
-        </header>}
+        {movieMatch&&<MovieHeader title={games[game]} mode={labels[mode]} badge={`Round ${room.round}`}/>}
         <div className="party-round">
         <LyricsPlayLayout fitViewport={game==='characters'} enabled={game==='lyrics'||game==='characters'} readingLabel={game==='characters'?'Character clue':undefined} answerLabel={game==='characters'?'Movie answer and round controls':undefined} activeKey={`${room.round}:${room.active}`}>
         <BuzzerStage game={game} room={room} busy={busy} act={act} automaticWords={mode==='buzzer'}/>
@@ -203,10 +201,10 @@ export default function PartyGame({mode='buzzer',game:gameProp,backdrop}) {
           </div>
         })}
       </div>}
-      {!pictureMatch&&<><header className="dialogue-nav"><a href="#">← All games</a><span>PADAM / {labels[mode].toUpperCase()}</span></header>
+      {!movieMatch&&<><header className="dialogue-nav"><a href="#">← All games</a><span>PADAM / {labels[mode].toUpperCase()}</span></header>
       <div className="dialogue-heading"><p className="cinema-eyebrow">THE FILM PLAYHOUSE</p><h1>{games[game]}</h1><p>{mode==='host'?'One screen. Your teams. You keep score.':mode==='buzzer'?'Everyone plays. First to buzz gets the answer.':'Play at your own pace.'}</p></div>
       </>}
-      <GameModes game={game} context={!pictureMatch&&<span>{labels[mode]} · Round {room.round}{game==='characters'?' · '+room.availablePoints+' points':''}{game==='lyrics'?` · ${room.difficulty} · ${room.wordCount??room.content?.flat().filter(word=>word.id!==undefined).length??6} hidden words`:''}</span>} actions={<button type="button" className="game-menu-action game-leave-action" disabled={busy} onClick={leave}>Leave game</button>}/>
+      <GameModes game={game} context={movieMatch?(game==='characters'?<span>{room.availablePoints} points available</span>:null):<span>{labels[mode]} · Round {room.round}{game==='characters'?' · '+room.availablePoints+' points':''}{game==='lyrics'?` · ${room.difficulty} · ${room.wordCount??room.content?.flat().filter(word=>word.id!==undefined).length??6} hidden words`:''}</span>} actions={<button type="button" className="game-menu-action game-leave-action" disabled={busy} onClick={leave}>Leave game</button>}/>
     </div>}
   </div></main></>
 }
