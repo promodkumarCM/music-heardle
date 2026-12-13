@@ -50,10 +50,23 @@ test('room API supports all games, host scoring, creator participation, and scor
     assert.equal((await post(`/rooms/${code}/action`,{action:'guess',guess:'Movie',version:r.version},playerToken)).status,409)
     r=(await post(`/rooms/${code}/action`,{action:'guess',guess:'Movie',version:r.version},creatorToken)).data
     assert.equal(r.teams[0].score,100);assert.equal(r.phase,'settled')
-    r=(await post(`/rooms/${code}/action`,{action:'next',version:r.version},playerToken)).data
+    assert.ok(r.nextRoundAt-r.serverNow>=9900)
+    const now=Date.now
+    try {
+      const read=()=>fetch(base+'/rooms/'+code,{headers:{Authorization:'Bearer '+playerToken}}).then(res=>res.json())
+      Date.now=()=>r.nextRoundAt-1
+      assert.equal((await read()).phase,'settled')
+      Date.now=()=>r.nextRoundAt
+      r=await read()
+    } finally {Date.now=now}
     assert.equal(r.phase,'exhausted');assert.equal(r.teams[0].score,100)
     r=(await post(`/rooms/${code}/action`,{action:'game',version:r.version,game:'dialogue'},creatorToken)).data
     assert.equal(r.game,'dialogue');assert.deepEqual(r.dialogueLines,lines);assert.equal(r.phase,'open');assert.equal(r.teams[0].score,100)
+    for(const token of [creatorToken,playerToken]){
+      r=(await post('/rooms/'+code+'/action',{action:'skip',version:r.version},token)).data
+      if(token===creatorToken)assert.equal(r.nextRoundAt,null)
+    }
+    assert.ok(r.nextRoundAt-r.serverNow>=9900)
     const {data:lyricsRoom}=await post('/rooms',{mode:'buzzer',game:'lyrics',name:'Lyrics Host'})
     const {data:lyricsGuest}=await post(`/rooms/${lyricsRoom.code}/join`,{name:'Lyrics Guest'})
     const {data:lyricsRound}=await post(`/rooms/${lyricsRoom.code}/action`,{action:'start',version:lyricsGuest.version},lyricsRoom.token)
@@ -64,7 +77,7 @@ test('room API supports all games, host scoring, creator participation, and scor
     const cluePath=`/rooms/${clueRoom.code}`
     const {data:clueResult}=await post(cluePath+'/action',{action:'mark',team:0,version:clueRoom.version},clueRoom.token)
     assert.equal(clueResult.phase,'settled')
-    assert.ok(clueResult.nextRoundAt-clueResult.serverNow>=4900)
+    assert.ok(clueResult.nextRoundAt-clueResult.serverNow>=9900)
     assert.equal((await post(cluePath+'/action',{action:'next',version:clueResult.version},clueRoom.token)).status,409)
     const realNow=Date.now
     try {

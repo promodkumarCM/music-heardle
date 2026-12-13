@@ -74,8 +74,8 @@ router.use('/rooms/:code',(req,res,nextMiddleware)=>{
 })
 function updateRoom(room,now=Date.now()){
   expireParty(room,now)
-  if(room.game!=='clues'||room.phase!=='settled')return
-  room.nextRoundAt??=now+5000
+  if(room.phase!=='settled'||(room.game==='lyrics'&&!lyricsComplete(room)))return
+  room.nextRoundAt??=now+10_000
   if(now>=room.nextRoundAt){next(room);room.version++}
 }
 router.get('/rooms/:code',(req,res)=>{
@@ -89,7 +89,7 @@ router.post('/rooms/:code/action',wrap(async(req,res)=>{
     if(version!==r.version)fail('The round changed. Try again.')
     if(r.mode==='host'&&p.id!==r.creator)fail('Host only.',403)
     if(!['settled','exhausted'].includes(r.phase)||r.phase!=='exhausted'&&r.game==='lyrics'&&!lyricsComplete(r))fail('Finish the round first.')
-    if(action==='next'&&r.game==='clues')fail('The next round starts automatically.')
+    if(action==='next')fail('The next round starts automatically.')
     if(action==='game') {
       if(p.id!==r.creator)fail('Only the room creator can change games.',403)
       if(req.body.game==='lyrics'&&r.mode==='solo')fail('Missing Lyrics is available in Host and Buzzer modes.',400)

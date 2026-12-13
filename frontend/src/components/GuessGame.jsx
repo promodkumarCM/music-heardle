@@ -1,3 +1,4 @@
+import NextRoundCountdown from './NextRoundCountdown'
 import StockFinished from './StockFinished'
 import { useEffect, useRef, useState } from 'react'
 import Player from './Player'
@@ -146,7 +147,7 @@ export default function GuessGame({ onScoreSaved }) {
     if(requestLock.current)return
     requestLock.current=true;setBusy(true);setFullSongId(null);playerRef.current?.stop()
     try{if(skip)await songRequest(song.id+'/skip');const next=await takeNextSong();if(!next){setSong(null);setOutOfStock(true);return}setSong(next);setGuess('');setStatus('active');setLoadError(false);setPlaybackStatus('Press Tune to play the clip.');setDifficulty(DIFFICULTIES[0])}
-    catch(e){setPlaybackStatus(e.message);setCatalogError(e.message)}finally{requestLock.current=false;setBusy(false)}
+    catch(e){setSong(null);setPlaybackStatus(e.message);setCatalogError(e.message)}finally{requestLock.current=false;setBusy(false)}
   }
 
   const nameSet = !!progress.playerName
@@ -174,9 +175,11 @@ export default function GuessGame({ onScoreSaved }) {
                   maxLength={255}
                 />
                 <datalist id="song-title-suggestions">{suggestions.map(title=><option key={title} value={title}/>)}</datalist>
-                <div className="radio-guess-actions"><button type="submit" disabled={busy||!guess.trim()}>Guess</button><button type="button" disabled={busy} onClick={giveUp}>Give up</button><button type="button" disabled={busy} onClick={()=>nextRound(true)}>Skip →</button></div>
+                <div className="radio-guess-actions"><button type="submit" disabled={busy||!guess.trim()}>Guess</button><button type="button" disabled={busy} onClick={giveUp}>Give up</button><button type="button" disabled={busy} onClick={()=>finishRound('skip')}>Skip →</button></div>
               </form>
           </>
+        ) : nameSet && status === 'skipped' ? (
+          <div className="radio-round-result">Round skipped<NextRoundCountdown onAdvance={()=>nextRound()}/></div>
         ) : nameSet ? (
           <div className="radio-round-result" role="status">
             <img
@@ -192,7 +195,7 @@ export default function GuessGame({ onScoreSaved }) {
             {status === 'correct' && <span className="radio-result-time">Guessed in {(lastTimeMs / 1000).toFixed(1)}s</span>}
             <div className="radio-reveal-actions">
               <button aria-expanded={fullSongId === song.youtubeId} aria-controls="revealed-song-player" onClick={() => { playerRef.current?.stop(); setFullSongId(fullSongId === song.youtubeId ? null : song.youtubeId) }}>{fullSongId === song.youtubeId ? 'Stop song' : '▶ Play song'}</button>
-              <button disabled={busy} onClick={()=>nextRound()}>Next song ▶</button>
+              <NextRoundCountdown onAdvance={()=>nextRound()}/>
             </div>
           </div>
         ) : null}

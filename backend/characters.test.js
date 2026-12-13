@@ -34,8 +34,12 @@ test('character catalog validates roles and supports private solo, host, and buz
   assert.equal((await send(`/party-game/rooms/${hard.code}/action`,{action:'actor',version:hint.version},hard.token)).status,409)
   const {data:hintWin}=await send(`/party-game/rooms/${hard.code}/action`,{action:'guess',guess:'Test Movie',version:hint.version},hard.token)
   assert.equal(hintWin.teams[0].score,60)
-  const {data:reset}=await send(`/party-game/rooms/${hard.code}/action`,{action:'next',version:hintWin.version},hard.token)
-  assert.equal(reset.phase,'exhausted');assert.equal(reset.content,null)
+  const now=Date.now
+  try {
+    Date.now=()=>hintWin.nextRoundAt
+    const {data:reset}=await send('/party-game/rooms/'+hard.code,null,hard.token,'GET')
+    assert.equal(reset.phase,'exhausted');assert.equal(reset.content,null)
+  } finally {Date.now=now}
   const {data:fresh}=await send('/party-game/rooms',{game:'characters',mode:'solo'})
   const {data:noHintWin}=await send(`/party-game/rooms/${fresh.code}/action`,{action:'guess',guess:'Test Movie',version:fresh.version},fresh.token)
   assert.equal(noHintWin.teams[0].score,100);assert.equal(noHintWin.content.actor,'Test Actor')
