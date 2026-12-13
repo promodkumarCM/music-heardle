@@ -3,6 +3,8 @@ import StockFinished from './StockFinished'
 import {stockOrder} from '../lib/stockOrder'
 import PictureStage from './PictureStage'
 import './PictureGame.css'
+import './PictureBuzzer.css'
+import './PictureSolo.css'
 import GameModes from './GameModes'
 import useTitleSuggestions from '../lib/useTitleSuggestions'
 import TitleInput from './TitleInput'
@@ -72,21 +74,44 @@ export default function PictureGame() {
   }
   if(!loading&&clues.length>0&&round>=clues.length)return <main className="cinema-home"><div className="dialogue-shell"><GameModes game="pictures"/><StockFinished game="pictures"/></div></main>
   return (
-    <main className="cinema-home picture-page">
-      <div className="dialogue-shell">
-        <PictureStage image={clue?.image_url} loading={loading} round={round} targetRef={targetRef} feedback={feedback}/>
-        <section className="dialogue-answer" aria-label="Your answer">
-          {result ? <div className="dialogue-result" role="status"><span className="cinema-eyebrow">{result.skipped ? 'Round skipped' : '✦ THAT’S A WRAP. YOU GOT IT!'}</span><h2>{result.movie}</h2><NextRoundCountdown onAdvance={next}/></div>
-            : clue && !loading ? <form autoComplete="off" onSubmit={e => { e.preventDefault(); answer() }}><label htmlFor="movie-guess">Which movie is this from?</label><div className="answer-suggestions" ref={suggestionsSlot}/><div className="dialogue-input-row"><TitleInput slotRef={suggestionsSlot} titles={suggestions} onAccept={title=>{selectTitle(title);setGuess(title);setMessage('')}} ref={inputRef} id="movie-guess" autoComplete="off" spellCheck={false} maxLength={255} placeholder="Type the movie name…" value={guess} onChange={e => { setGuess(e.target.value); setMessage('') }} disabled={busy} /><button type="submit" disabled={busy || !guess.trim()}>{busy ? 'Checking…' : 'Check answer'} <span aria-hidden="true">→</span></button></div><div className="dialogue-form-bottom"><span>English or Malayalam titles accepted.</span><button type="button" disabled={busy} onClick={()=>setResult({skipped:true})}>Skip picture →</button></div></form> : null}
-          {message && <p className="dialogue-feedback" role="status">{message}</p>}
-          {error && <div className="dialogue-feedback" role="alert">{error}{!clue && <button onClick={() => setRetry(value => value + 1)}>Retry</button>}</div>}
-        </section>
-        <footer className="dialogue-endnote">No clock. No rush. Just your love of cinema.</footer>
-        <div className="game-page-menu">
-          <header className="dialogue-nav"><a href="#">← All games</a><span>PADAM / GAME 02</span></header>
-          <div className="dialogue-heading"><p className="cinema-eyebrow">THE PICTURE CLUE</p><h1>One picture.<br /><em>Which movie?</em></h1><p>Look closely. Name the film.</p></div>
-          <GameModes game="pictures" />
+    <main className="cinema-home picture-solo">
+      <div className="solo-shell">
+        <header className="match-header">
+          <a href="#" aria-label="All games">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+          </a>
+          <div><small>PADAM · SOLO</small><h1>Picture Clues</h1></div>
+          {clue && <strong>Round {round+1}</strong>}
+        </header>
+        <div className="solo-play">
+          <PictureStage image={clue?.image_url} loading={loading} round={round} targetRef={targetRef} feedback={feedback}/>
+          <section className="solo-answer" aria-label="Your answer">
+            <div className="solo-prompt">
+              <h2>{result ? (result.skipped ? 'Round skipped' : 'Correct!') : 'Which movie?'}</h2>
+              <span><span aria-hidden="true">★</span> {solved} solved</span>
+            </div>
+            {result ? <div className="solo-result" role="status">
+              {!result.skipped && <strong>{result.movie}</strong>}
+              <NextRoundCountdown onAdvance={next}/>
+            </div> : clue && !loading ? (
+              <form autoComplete="off" onSubmit={e=>{e.preventDefault();answer()}}>
+                <div className="answer-suggestions" ref={suggestionsSlot}/>
+                <TitleInput slotRef={suggestionsSlot} titles={suggestions}
+                  onAccept={title=>{selectTitle(title);setGuess(title);setMessage('')}}
+                  ref={inputRef} id="movie-guess" aria-label="Movie name" maxLength={255}
+                  placeholder="Type the movie name…" value={guess}
+                  onChange={e=>{setGuess(e.target.value);setMessage('')}} disabled={busy}/>
+                {message && <p role="status">{message}</p>}
+                <div className="solo-actions">
+                  <button type="button" disabled={busy} onClick={()=>setResult({skipped:true})}>Skip picture</button>
+                  <button type="submit" disabled={busy||!guess.trim()}>{busy?'Checking…':'Check answer'} <span aria-hidden="true">→</span></button>
+                </div>
+              </form>
+            ) : null}
+            {error && <div role="alert">{error}{!clue && <button onClick={()=>setRetry(value=>value+1)}>Retry</button>}</div>}
+          </section>
         </div>
+        <GameModes game="pictures"/>
       </div>
     </main>
   )
