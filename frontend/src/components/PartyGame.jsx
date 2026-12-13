@@ -1,3 +1,4 @@
+import {scoreboardOrder} from '../lib/scoreboardOrder.mjs'
 import './PictureBuzzer.css'
 import StockFinished from './StockFinished'
 import LyricsPlayLayout from './LyricsPlayLayout'
@@ -191,7 +192,16 @@ export default function PartyGame({mode='buzzer',game:gameProp,backdrop}) {
     </dialog>}
     {error&&!preflight&&votingAttempt===null&&<p role="alert" className="dialogue-feedback">{error}</p>}
     {room&&!preflight&&<div className="game-page-menu">
-      {(phase!=='exhausted'||mode==='solo')&&<div className="party-scores" aria-label="Scores">{room.teams.map((team,i)=><div key={i} data-self={pictureMatch&&room.team===i} className={room.winner?.team===i?'winning':''}><span>{team.name}{mode==='buzzer'&&room.team===i?' (you)':''}</span><strong>{team.score} pts</strong></div>)}</div>}
+      {(phase!=='exhausted'||mode==='solo')&&<div className="party-scores" aria-label="Scores">
+        {scoreboardOrder(room.teams, mode==='buzzer'?room.team:undefined).map(id=>{
+          const team=room.teams[id]
+          const self=mode==='buzzer'&&room.team===id
+          return <div key={id} data-self={self} className={room.winner?.team===id?'winning':''}>
+            <span>{team.name}{self?' (you)':''}</span>
+            <strong>{team.score} pts</strong>
+          </div>
+        })}
+      </div>}
       {!pictureMatch&&<><header className="dialogue-nav"><a href="#">← All games</a><span>PADAM / {labels[mode].toUpperCase()}</span></header>
       <div className="dialogue-heading"><p className="cinema-eyebrow">THE FILM PLAYHOUSE</p><h1>{games[game]}</h1><p>{mode==='host'?'One screen. Your teams. You keep score.':mode==='buzzer'?'Everyone plays. First to buzz gets the answer.':'Play at your own pace.'}</p></div>
       </>}
