@@ -76,7 +76,7 @@ export default function GuessGame({ onScoreSaved }) {
   useEffect(() => {
     if (!playerReady || !song) return
     const upcoming = status === 'active' ? song : queueRef.current[0]
-    if (upcoming) playerRef.current?.prepare(upcoming.youtubeId)
+    if (upcoming) playerRef.current?.prepare(upcoming.youtubeId, upcoming.startSeconds ?? 0)
   }, [playerReady, song, status])
 
   useEffect(() => {
@@ -101,10 +101,9 @@ export default function GuessGame({ onScoreSaved }) {
     if(requestLock.current||!song||preparedVideoId!==song.youtubeId)return
     requestLock.current=true;setBusy(true)
     try {
-      const recording=songRequest(song.id+'/play',{weight:difficulty.weight})
       // Keep playback inside the user's click, before yielding to the network.
       playerRef.current?.playSnippet(song.youtubeId,song.startSeconds??0,difficulty.snippetSeconds,volume)
-      await recording;setLoadError(false)
+      await songRequest(song.id+'/play',{weight:difficulty.weight});setLoadError(false)
     }
     catch(e){playerRef.current?.stop();setPlaybackStatus(e.message)}finally{requestLock.current=false;setBusy(false)}
   }
@@ -159,8 +158,23 @@ export default function GuessGame({ onScoreSaved }) {
       <Radio
         feedback={status}
         roundId={song?.id}
-        yearTuner={nameSet && <YearTuner years={YEAR_STATIONS} value={afterYear} onChange={tuneYear} />}
-        tunerContent={nameSet && !song ? <div className="radio-hint" role="status"><p>{catalogError || 'Loading songs…'}</p>{catalogError && <button onClick={() => setCatalogRequest(value => value + 1)}>Retry</button>}</div> : nameSet && status === 'active' ? (
+        yearTuner={<YearTuner disabled={!nameSet} years={YEAR_STATIONS} value={afterYear} onChange={tuneYear} />}
+        tunerContent={!nameSet ? (
+        <form className="song-start"
+          onSubmit={(e) => {
+            e.preventDefault()
+            e.currentTarget.elements.namedItem('name').blur()
+            const name = new FormData(e.target).get('name')?.toString().trim()
+            if (name) setProgressState({ ...progress, playerName: name })
+          }}
+        >
+          <label>
+            Your name
+            <input name="name" required maxLength={24} />
+          </label>
+          <button type="submit">Start</button>
+        </form>
+        ) : !song ? <div className="radio-hint" role="status"><p>{catalogError || 'Loading songs…'}</p>{catalogError && <button onClick={() => setCatalogRequest(value => value + 1)}>Retry</button>}</div> : status === 'active' ? (
           <>
               <p className="radio-hint" role="status">{playbackStatus}</p>
 
@@ -176,9 +190,9 @@ export default function GuessGame({ onScoreSaved }) {
                 <div className="radio-guess-actions"><button type="submit" disabled={busy||!guess.trim()}>Guess</button><button type="button" disabled={busy} onClick={giveUp}>Give up</button><button type="button" disabled={busy} onClick={()=>finishRound('skip')}>Skip →</button></div>
               </form>
           </>
-        ) : nameSet && status === 'skipped' ? (
+        ) : status === 'skipped' ? (
           <div className="radio-round-result">Round skipped<NextRoundCountdown onAdvance={()=>nextRound()}/></div>
-        ) : nameSet ? (
+        ) : (
           <div className="radio-round-result" role="status">
             <img
               key={song.youtubeId}
@@ -196,7 +210,7 @@ export default function GuessGame({ onScoreSaved }) {
               <NextRoundCountdown onAdvance={()=>nextRound()}/>
             </div>
           </div>
-        ) : null}
+        )}
         onPlay={playClip}
         disabled={busy || !song || !playerReady || preparedVideoId!==song.youtubeId || !nameSet || status !== 'active'}
         ready={playerReady && !!song && preparedVideoId===song.youtubeId}
@@ -207,7 +221,6 @@ export default function GuessGame({ onScoreSaved }) {
           playerRef.current?.setVolume(value)
         }}
       >
-        {nameSet && (
           <div className="radio-game-panel">
           <div className="pills">
             {DIFFICULTIES.map((d) => (
@@ -219,7 +232,7 @@ export default function GuessGame({ onScoreSaved }) {
                   '--pill-color': d.color,
                   opacity: difficulty.name === d.name ? 1 : 0.55,
                 }}
-                disabled={busy}
+                disabled={!nameSet || busy}
                 onClick={() => setDifficulty(d)}
               >
                 {d.name}
@@ -250,7 +263,6 @@ export default function GuessGame({ onScoreSaved }) {
             <span>Score: {progress.score}</span>
           </div>
           </div>
-        )}
       </Radio>
     {song && status !== 'active' && fullSongId === song.youtubeId && <section className="card revealed-song-player" id="revealed-song-player" aria-label="Revealed song playback">
       <h2>{song.title}</h2>
@@ -259,24 +271,6 @@ export default function GuessGame({ onScoreSaved }) {
       <p><a href={`https://www.youtube.com/watch?v=${song.youtubeId}`} target="_blank" rel="noopener noreferrer">Open song on YouTube ↗</a></p>
     </section>}
     <Player onPlaybackStatus={setPlaybackStatus} ref={playerRef} onReady={() => setPlayerReady(true)} onPrepared={setPreparedVideoId} onUnplayable={handleUnplayable} />
-    {!nameSet && <div className="card game">
-
-      {!nameSet ? (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            const name = new FormData(e.target).get('name')?.toString().trim()
-            if (name) setProgressState({ ...progress, playerName: name })
-          }}
-        >
-          <label>
-            Your name:
-            <input name="name" required maxLength={24} />
-          </label>
-          <button type="submit">Start</button>
-        </form>
-      ) : null}
-    </div>}
     </>
   )
 }

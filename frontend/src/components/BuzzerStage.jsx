@@ -17,7 +17,7 @@ export default function BuzzerStage({game,room,busy,act,automaticWords=false}){
  const [preparedVideoId,setPreparedVideoId]=useState(null)
  useEffect(()=>{player.current?.stop();setMessage('Press Tune to play the clip.')},[room?.round])
  useEffect(()=>{if(room?.phase==='answering'||room?.phase==='settled')player.current?.stop()},[room?.phase])
- useEffect(()=>{if(game==='song'&&ready&&room?.content)player.current?.prepare(room.content)},[game,ready,room?.content])
+ useEffect(()=>{if(game==='song'&&ready&&room?.content)player.current?.prepare(room.content,room.songStartSeconds??0)},[game,ready,room?.content,room?.songStartSeconds])
  const live=room&&room.phase!=='lobby'
  if(game==='characters')return <CharacterStage content={live?room.content:null} round={room?.round} points={room?.availablePoints??100} hintAvailable={live&&room.actorHintAvailable&&room.phase!=='settled'} canReveal={room?.creator} hintDisabled={busy||room?.mode==='buzzer'&&room.phase!=='open'} onReveal={()=>act('actor')}/>
  if(game==='pictures')return <PictureStage image={live?room.content:null} round={room?.round}/>

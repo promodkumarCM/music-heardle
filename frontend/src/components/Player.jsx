@@ -44,8 +44,10 @@ const videoErrors = {
   153: 'YouTube could not verify this player. Reload the page and try again.',
 }
 
-// Hidden YouTube player: audio-only UX, no video shown, no YouTube chrome visible.
+// Keep the same iframe mounted for browsers that require a direct tap.
 const Player = forwardRef(function Player({ onReady, onPrepared, onUnplayable, onPlaybackStatus }, ref) {
+  const dialogRef = useRef(null)
+  const startRef = useRef(0)
   const containerRef = useRef(null)
   const playerRef = useRef(null)
   const iframeReadyRef = useRef(false)
@@ -77,16 +79,18 @@ const Player = forwardRef(function Player({ onReady, onPrepared, onUnplayable, o
   function cue(videoId) {
     clearTimeout(preparationTimerRef.current)
     preparationAttemptsRef.current++
-    playerRef.current?.cueVideoById?.({videoId,startSeconds:0})
     preparationTimerRef.current=setTimeout(()=>{
       if(preparedVideoRef.current!==videoId||pendingVideoIdRef.current)return
       if(preparationAttemptsRef.current<MAX_ATTEMPTS)cue(videoId)
       else preparationFallback(videoId)
     },WATCHDOG_MS)
+    playerRef.current?.cueVideoById?.({videoId,startSeconds:startRef.current})
   }
 
-  function prepare(videoId) {
-    if (!videoId || preparedVideoRef.current === videoId) return
+  function prepare(videoId, startSeconds = 0) {
+    if (!videoId || (preparedVideoRef.current === videoId && startRef.current === startSeconds)) return
+    if (pendingVideoIdRef.current) stop()
+    startRef.current = startSeconds
     preparedVideoRef.current = videoId
     preparationAttemptsRef.current = 0
     clearTimeout(preparationTimerRef.current)
@@ -137,9 +141,9 @@ const Player = forwardRef(function Player({ onReady, onPrepared, onUnplayable, o
         playbackStatusRef.current?.('The YouTube player did not respond. Reload the page to try again.')
       }, WATCHDOG_MS)
       playerRef.current = new YT.Player(target, {
-        height: '0',
-        width: '0',
-        playerVars: { playsinline: 1, origin: window.location.origin },
+        height: '200',
+        width: '100%',
+        playerVars: { playsinline: 1, controls: 0, disablekb: 1, fs: 0, origin: window.location.origin },
         events: {
           // player methods (loadVideoById etc) don't exist until this fires
           onReady: (event) => {
@@ -150,10 +154,16 @@ const Player = forwardRef(function Player({ onReady, onPrepared, onUnplayable, o
             onReadyRef.current?.()
           },
           onAutoplayBlocked: () => {
+            const videoId = pendingVideoIdRef.current
+            const duration = pendingDurationRef.current
+            const dialog = dialogRef.current
+            if (!videoId || !duration || !dialog || dialog.open) return
             clearTimeout(watchdogTimerRef.current)
-            pendingDurationRef.current = null
-            pendingVideoIdRef.current = null
-            playbackStatusRef.current?.('Playback was blocked. Press Tune again to retry.')
+            dialog.querySelector('details').open = false
+            dialog.showModal()
+            const startSeconds = startRef.current
+            playerRef.current.cueVideoById({ videoId, startSeconds, endSeconds: startSeconds + duration })
+            playbackStatusRef.current?.('Tap Play in the YouTube player.')
           },
           onStateChange: (e) => {
             const currentId = playerRef.current?.getVideoData?.()?.video_id
@@ -176,6 +186,7 @@ const Player = forwardRef(function Player({ onReady, onPrepared, onUnplayable, o
             if (e.data !== window.YT.PlayerState.PLAYING || pendingDurationRef.current == null) return
             if (currentId !== pendingVideoIdRef.current) return
 
+            dialogRef.current?.close()
             playbackStatusRef.current?.('Playing…')
             clearTimeout(watchdogTimerRef.current)
             const duration = pendingDurationRef.current
@@ -188,6 +199,7 @@ const Player = forwardRef(function Player({ onReady, onPrepared, onUnplayable, o
             }, duration * 1000)
           },
           onError: (event) => {
+            dialogRef.current?.close()
             // Known video restrictions cannot be resolved with a retry.
             // Transient playback errors leave the existing watchdog running.
             const videoId = pendingVideoIdRef.current
@@ -261,30 +273,47 @@ const Player = forwardRef(function Player({ onReady, onPrepared, onUnplayable, o
       pendingDurationRef.current = durationSeconds
       pendingVideoIdRef.current = videoId
       playbackStatusRef.current?.('Loading clip…')
+      armWatchdogRef.current?.(videoId, startSeconds)
       player.unMute?.()
       player.setVolume(volume)
-      if (player.getVideoData?.()?.video_id === videoId) {
-        player.seekTo(startSeconds, true)
+      if (player.getVideoData?.()?.video_id === videoId &&
+          player.getPlayerState?.() === window.YT.PlayerState.CUED && startRef.current === startSeconds) {
         player.playVideo()
       } else {
+        startRef.current = startSeconds
         player.loadVideoById({ videoId, startSeconds })
       }
-      armWatchdogRef.current?.(videoId, startSeconds)
     },
     setVolume(value) {
       playerRef.current?.setVolume?.(value)
     },
-    stop() {
-      pendingDurationRef.current = null
-      pendingVideoIdRef.current = null
-      clearTimeout(stopTimerRef.current)
-      clearTimeout(watchdogTimerRef.current)
-      clearTimeout(preparationTimerRef.current)
-      playerRef.current?.pauseVideo?.()
-    },
+    stop,
   }))
 
-  return <div ref={containerRef} style={{ position: 'absolute', width: 0, height: 0, overflow: 'hidden' }} />
+  function stop() {
+    dialogRef.current?.close()
+    pendingDurationRef.current = null
+    pendingVideoIdRef.current = null
+    clearTimeout(stopTimerRef.current)
+    clearTimeout(watchdogTimerRef.current)
+    clearTimeout(preparationTimerRef.current)
+    playerRef.current?.pauseVideo?.()
+  }
+
+  function cancelPlayback() {
+    stop()
+    playbackStatusRef.current?.('Press Tune to play or skip this song.')
+  }
+
+  return <dialog className="clip-dialog" ref={dialogRef} onCancel={cancelPlayback} aria-label="Play song clip">
+    <strong>Tap Play inside YouTube</strong>
+    <p>Your browser needs a direct tap. The video may show the song title.</p>
+    <details>
+      <summary>Show player</summary>
+      <div ref={containerRef} />
+    </details>
+    <button type="button" onClick={cancelPlayback}>Cancel</button>
+  </dialog>
 })
 
 export default Player

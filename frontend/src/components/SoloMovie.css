@@ -34,16 +34,6 @@
   background:#dfc18a;
   color:#182219;
 }
-.solo-answer .solo-reveal {
-  display:block;
-  margin:8px auto -6px;
-  min-height:42px;
-  font:600 14px system-ui;
-  color:#dfc18a;
-  background:transparent;
-  border:0;
-}
-.solo-answer .solo-reveal:enabled:hover {background:#26332c;color:#fff1cf}
 .solo-clues .clue-board-controls button,.solo-clues .solo-result button {
   background:#dfc18a;
   color:#20180d;

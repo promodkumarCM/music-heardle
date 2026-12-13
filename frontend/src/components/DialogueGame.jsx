@@ -52,16 +52,16 @@ export default function DialogueGame() {
   }, [retry])
   const clue = clues[round]
   const {titles:suggestions,selectTitle}=useTitleSuggestions(guess,'dialogue',!!clue&&!result,clue?.id)
-  async function answer(reveal = false) {
-    if (!clue || result || requestRef.current || (!reveal && !guess.trim())) return
+  async function answer() {
+    if (!clue || result || requestRef.current || !guess.trim()) return
     requestRef.current = true; setBusy(true); setError(''); setMessage('')
     try {
-      const data = await guessDialogue(clue.id, guess, reveal)
+      const data = await guessDialogue(clue.id, guess, false)
       if (!mounted.current) return
-      if (data.correct || reveal) {
-        setResult({ ...data, revealed: reveal })
-        if (data.correct) { setSolved(value => value + 1); showFeedback('correct') }
-        else clearFeedback()
+      if (data.correct) {
+        setResult(data)
+        setSolved(value => value + 1)
+        showFeedback('correct')
       } else { showFeedback('wrong'); setMessage('Not quite. Check your spelling or try another movie.'); inputRef.current?.focus() }
     } catch (err) { if (mounted.current) setError(err.message) }
     finally { requestRef.current = false; if (mounted.current) setBusy(false) }
@@ -98,7 +98,7 @@ export default function DialogueGame() {
           </div>
           <section className="solo-answer" aria-label="Your answer">
             <div className="solo-prompt">
-              <h2>{result ? (result.correct?'Correct!':'Movie revealed') : 'Which movie?'}</h2>
+              <h2>{result ? 'Correct!' : 'Which movie?'}</h2>
               <span>★ {solved} solved</span>
             </div>
             {result ? <div className="solo-result" role="status">
@@ -107,9 +107,7 @@ export default function DialogueGame() {
             </div> : clue && !loading && (
               <MovieAnswer inputRef={inputRef} suggestions={suggestions} selectTitle={selectTitle}
                 guess={guess} setGuess={setGuess} setMessage={setMessage} busy={busy} disabled={!!turningPage}
-                onCheck={answer} onSkip={next} skipLabel="Skip dialogue">
-                <button className="solo-reveal" type="button" disabled={busy||!!turningPage} onClick={()=>answer(true)}>Reveal movie</button>
-              </MovieAnswer>
+                onCheck={answer} onSkip={next} skipLabel="Skip dialogue" />
             )}
             {message && <p role="status">{message}</p>}
             {error && <div role="alert">{error}{!clue && <button onClick={()=>setRetry(value=>value+1)}>Retry</button>}</div>}
